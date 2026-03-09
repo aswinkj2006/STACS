@@ -1,0 +1,38 @@
+# ─── Databases ───────────────────────────────────────────
+*.db
+*.sqlite
+*.sqlite3
+
+# ─── Python ──────────────────────────────────────────────
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+*.egg
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# ─── Virtual Environments ────────────────────────────────
+venv/
+.venv/
+env/
+.env
+*.env
+
+# ─── Logs ────────────────────────────────────────────────
+logs/
+*.log
+
+# ─── OS & Editor ─────────────────────────────────────────
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# ─── Secrets / Config ────────────────────────────────────
+config.local.py
+secrets.py

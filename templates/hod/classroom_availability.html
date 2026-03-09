@@ -1,0 +1,419 @@
+{% extends "base.html" %}
+
+{% block title %}Classroom Availability - HOD Dashboard{% endblock %}
+
+{% block content %}
+<div class="classroom-availability-container">
+    <!-- Header -->
+    <div class="page-header mb-4">
+        <div class="flex justify-between items-center">
+            <div>
+                <h1 class="page-title" style="font-size: 2rem; font-weight: 600; color: var(--primary-green); margin-bottom: 0.5rem;">
+                    <i class="fas fa-door-open"></i>
+                    Classroom Availability
+                </h1>
+                <p class="page-subtitle text-muted">
+                    Check real-time classroom availability and manage bookings
+                </p>
+            </div>
+            <div class="page-actions flex gap-2">
+                <button class="btn btn-primary" onclick="bookClassroom()">
+                    <i class="fas fa-plus"></i>
+                    Book Classroom
+                </button>
+                <button class="btn btn-secondary" onclick="window.location.href='/hod/dashboard'">
+                    <i class="fas fa-arrow-left"></i>
+                    Back to Dashboard
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter Controls -->
+    <div class="filter-controls card mb-4">
+        <div class="card-body">
+            <div class="grid grid-4 gap-3">
+                <div class="form-group">
+                    <label class="form-label">Date</label>
+                    <input type="date" id="filterDate" class="form-control" onchange="filterAvailability()">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Time Period</label>
+                    <select id="filterPeriod" class="form-control" onchange="filterAvailability()">
+                        <option value="">All Periods</option>
+                        <option value="Period1">Period 1 (9:00-10:00)</option>
+                        <option value="Period2">Period 2 (10:00-11:00)</option>
+                        <option value="Period3">Period 3 (11:30-12:30)</option>
+                        <option value="Period4">Period 4 (1:30-2:30)</option>
+                        <option value="Period5">Period 5 (2:30-3:30)</option>
+                        <option value="Period6">Period 6 (3:30-4:30)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Room Type</label>
+                    <select id="filterType" class="form-control" onchange="filterAvailability()">
+                        <option value="">All Types</option>
+                        <option value="Theory">Theory Rooms</option>
+                        <option value="Lab">Lab Rooms</option>
+                        <option value="Seminar">Seminar Halls</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Availability</label>
+                    <select id="filterAvailability" class="form-control" onchange="filterAvailability()">
+                        <option value="">All Rooms</option>
+                        <option value="available">Available Only</option>
+                        <option value="occupied">Occupied Only</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Classroom Grid -->
+    <div class="classrooms-grid" id="classroomsGrid">
+        <!-- Classroom cards will be populated here -->
+    </div>
+
+    <!-- Classroom Details Modal -->
+    <div class="modal fade" id="classroomDetailsModal" tabindex="-1">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content" style="background: var(--card-bg); border: 1px solid rgba(255, 255, 255, 0.1);">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="fas fa-door-open"></i>
+                        Classroom Details - <span id="modalClassroomName"></span>
+                    </h5>
+                    <button type="button" class="btn-close" onclick="closeModal('classroomDetailsModal')"></button>
+                </div>
+                <div class="modal-body">
+                    <!-- Classroom Info -->
+                    <div class="classroom-info mb-4">
+                        <div class="grid grid-4 gap-3">
+                            <div class="info-item">
+                                <label class="info-label">Room Number:</label>
+                                <div class="info-value" id="modalRoomNumber"></div>
+                            </div>
+                            <div class="info-item">
+                                <label class="info-label">Type:</label>
+                                <div class="info-value" id="modalRoomType"></div>
+                            </div>
+                            <div class="info-item">
+                                <label class="info-label">Capacity:</label>
+                                <div class="info-value" id="modalRoomCapacity"></div>
+                            </div>
+                            <div class="info-item">
+                                <label class="info-label">Status:</label>
+                                <div class="info-value" id="modalRoomStatus"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Weekly Schedule -->
+                    <div class="weekly-schedule">
+                        <h6 class="mb-3">Weekly Schedule</h6>
+                        <div id="modalWeeklySchedule" class="schedule-table">
+                            <!-- Schedule table will be populated here -->
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('classroomDetailsModal')">
+                        Close
+                    </button>
+                    <button type="button" class="btn btn-primary" onclick="bookSelectedClassroom()">
+                        <i class="fas fa-calendar-plus"></i>
+                        Book This Room
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Book Classroom Modal -->
+    <div class="modal fade" id="bookClassroomModal" tabindex="-1">
+        <div class="modal-dialog">
+            <div class="modal-content" style="background: var(--card-bg); border: 1px solid rgba(255, 255, 255, 0.1);">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="fas fa-calendar-plus"></i>
+                        Book Classroom
+                    </h5>
+                    <button type="button" class="btn-close" onclick="closeModal('bookClassroomModal')"></button>
+                </div>
+                <div class="modal-body">
+                    <form id="bookingForm">
+                        <div class="form-group mb-3">
+                            <label class="form-label">Classroom</label>
+                            <select id="bookingClassroom" class="form-control" required>
+                                <option value="">Select classroom...</option>
+                            </select>
+                        </div>
+                        
+                        <div class="grid grid-2 gap-3 mb-3">
+                            <div class="form-group">
+                                <label class="form-label">Date</label>
+                                <input type="date" id="bookingDate" class="form-control" required>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Day</label>
+                                <select id="bookingDay" class="form-control" required>
+                                    <option value="">Select day...</option>
+                                    <option value="Monday">Monday</option>
+                                    <option value="Tuesday">Tuesday</option>
+                                    <option value="Wednesday">Wednesday</option>
+                                    <option value="Thursday">Thursday</option>
+                                    <option value="Friday">Friday</option>
+                                </select>
+                            </div>
+                        </div>
+                        
+                        <div class="form-group mb-3">
+                            <label class="form-label">Time Period</label>
+                            <select id="bookingPeriod" class="form-control" required>
+                                <option value="">Select period...</option>
+                                <option value="Period1">Period 1 (9:00-10:00)</option>
+                                <option value="Period2">Period 2 (10:00-11:00)</option>
+                                <option value="Period3">Period 3 (11:30-12:30)</option>
+                                <option value="Period4">Period 4 (1:30-2:30)</option>
+                                <option value="Period5">Period 5 (2:30-3:30)</option>
+                                <option value="Period6">Period 6 (3:30-4:30)</option>
+                            </select>
+                        </div>
+                        
+                        <div class="form-group mb-3">
+                            <label class="form-label">Purpose</label>
+                            <input type="text" id="bookingPurpose" class="form-control" placeholder="e.g., Extra Class, Meeting, Event" required>
+                        </div>
+                        
+                        <div class="form-group">
+                            <label class="form-label">Additional Notes</label>
+                            <textarea id="bookingNotes" class="form-control" rows="3" placeholder="Any special requirements or notes..."></textarea>
+                        </div>
+                    </form>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeModal('bookClassroomModal')">
+                        Cancel
+                    </button>
+                    <button type="button" class="btn btn-primary" onclick="submitBooking()">
+                        <i class="fas fa-save"></i>
+                        Book Classroom
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.classroom-availability-container { animation: fadeIn 0.8s ease; }
+.classrooms-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 1rem; }
+.classroom-card { background: rgba(255, 255, 255, 0.05); border: 1px solid rgba(255, 255, 255, 0.1); border-radius: 0.75rem; padding: 1.5rem; transition: all 0.3s ease; cursor: pointer; }
+.classroom-card:hover { transform: translateY(-3px); box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15); }
+.classroom-card.available { border-color: var(--success); }
+.classroom-card.occupied { border-color: var(--danger); }
+.classroom-card.maintenance { border-color: var(--warning); }
+.classroom-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; }
+.classroom-name { font-size: 1.2rem; font-weight: 600; color: var(--text-primary); }
+.classroom-status { padding: 0.25rem 0.75rem; border-radius: 1rem; font-size: 0.75rem; font-weight: 600; text-transform: uppercase; }
+.status-available { background: var(--success); color: white; }
+.status-occupied { background: var(--danger); color: white; }
+.status-maintenance { background: var(--warning); color: black; }
+.classroom-details { margin-bottom: 1rem; }
+.detail-item { display: flex; justify-content: space-between; margin-bottom: 0.5rem; font-size: 0.9rem; }
+.detail-label { color: var(--text-muted); }
+.detail-value { color: var(--text-primary); font-weight: 500; }
+.current-occupancy { background: rgba(255, 255, 255, 0.05); border-radius: 0.375rem; padding: 0.75rem; }
+.occupancy-title { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.25rem; }
+.occupancy-info { font-size: 0.9rem; color: var(--text-primary); }
+.schedule-table { display: grid; grid-template-columns: 100px repeat(6, 1fr); gap: 1px; background: rgba(255, 255, 255, 0.1); border-radius: 0.5rem; overflow: hidden; }
+.schedule-header { background: var(--primary-green); color: white; padding: 0.75rem; font-weight: 600; text-align: center; font-size: 0.9rem; }
+.schedule-day { background: rgba(255, 255, 255, 0.05); padding: 0.75rem; font-weight: 500; display: flex; align-items: center; justify-content: center; }
+.schedule-cell { background: rgba(255, 255, 255, 0.02); padding: 0.5rem; min-height: 60px; display: flex; align-items: center; justify-content: center; text-align: center; font-size: 0.8rem; }
+.schedule-cell.occupied { background: rgba(220, 53, 69, 0.15); border: 1px solid rgba(220, 53, 69, 0.3); }
+.schedule-cell.available { background: rgba(40, 167, 69, 0.15); border: 1px solid rgba(40, 167, 69, 0.3); }
+.info-item { background: rgba(255, 255, 255, 0.05); padding: 0.75rem; border-radius: 0.375rem; }
+.info-label { font-size: 0.8rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 0.25rem; display: block; }
+.info-value { font-weight: 600; color: var(--text-primary); }
+@keyframes fadeIn { from { opacity: 0; transform: translateY(20px); } to { opacity: 1; transform: translateY(0); } }
+</style>
+
+<script>
+let currentClassrooms = [];
+let selectedClassroom = null;
+
+document.addEventListener('DOMContentLoaded', function() {
+    loadClassrooms();
+    loadBookingClassrooms();
+    document.getElementById('filterDate').valueAsDate = new Date();
+    document.getElementById('bookingDate').valueAsDate = new Date();
+});
+
+function loadClassrooms() {
+    // Mock classroom data
+    currentClassrooms = [
+        { id: 1, number: 'T101', type: 'Theory', capacity: 60, status: 'available', currentClass: null, facilities: ['Projector', 'AC', 'Whiteboard'] },
+        { id: 2, number: 'T102', type: 'Theory', capacity: 60, status: 'occupied', currentClass: 'Data Structures - Dr. Smith', facilities: ['Projector', 'AC'] },
+        { id: 3, number: 'L101', type: 'Lab', capacity: 30, status: 'available', currentClass: null, facilities: ['Computers', 'Projector', 'AC'] },
+        { id: 4, number: 'L102', type: 'Lab', capacity: 30, status: 'occupied', currentClass: 'Programming Lab - Dr. Johnson', facilities: ['Computers', 'Projector'] },
+        { id: 5, number: 'S101', type: 'Seminar', capacity: 100, status: 'maintenance', currentClass: null, facilities: ['Audio System', 'Projector', 'AC'] },
+        { id: 6, number: 'T103', type: 'Theory', capacity: 60, status: 'available', currentClass: null, facilities: ['Projector', 'Whiteboard'] }
+    ];
+    
+    renderClassrooms();
+}
+
+function renderClassrooms() {
+    const container = document.getElementById('classroomsGrid');
+    
+    container.innerHTML = currentClassrooms.map(classroom => `
+        <div class="classroom-card ${classroom.status}" onclick="showClassroomDetails(${classroom.id})">
+            <div class="classroom-header">
+                <div class="classroom-name">${classroom.number}</div>
+                <div class="classroom-status status-${classroom.status}">${classroom.status}</div>
+            </div>
+            
+            <div class="classroom-details">
+                <div class="detail-item">
+                    <span class="detail-label">Type:</span>
+                    <span class="detail-value">${classroom.type}</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Capacity:</span>
+                    <span class="detail-value">${classroom.capacity} students</span>
+                </div>
+                <div class="detail-item">
+                    <span class="detail-label">Facilities:</span>
+                    <span class="detail-value">${classroom.facilities.length} items</span>
+                </div>
+            </div>
+            
+            ${classroom.currentClass ? `
+                <div class="current-occupancy">
+                    <div class="occupancy-title">Currently Occupied:</div>
+                    <div class="occupancy-info">${classroom.currentClass}</div>
+                </div>
+            ` : `
+                <div class="current-occupancy">
+                    <div class="occupancy-title">Status:</div>
+                    <div class="occupancy-info">${classroom.status === 'available' ? 'Available for booking' : classroom.status === 'maintenance' ? 'Under maintenance' : 'Occupied'}</div>
+                </div>
+            `}
+        </div>
+    `).join('');
+}
+
+function showClassroomDetails(classroomId) {
+    selectedClassroom = currentClassrooms.find(c => c.id === classroomId);
+    if (!selectedClassroom) return;
+    
+    document.getElementById('modalClassroomName').textContent = selectedClassroom.number;
+    document.getElementById('modalRoomNumber').textContent = selectedClassroom.number;
+    document.getElementById('modalRoomType').textContent = selectedClassroom.type;
+    document.getElementById('modalRoomCapacity').textContent = `${selectedClassroom.capacity} students`;
+    document.getElementById('modalRoomStatus').textContent = selectedClassroom.status.toUpperCase();
+    
+    renderWeeklySchedule();
+    showModal('classroomDetailsModal');
+}
+
+function renderWeeklySchedule() {
+    const container = document.getElementById('modalWeeklySchedule');
+    const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+    const periods = ['Period1', 'Period2', 'Period3', 'Period4', 'Period5', 'Period6'];
+    
+    let html = `<div class="schedule-header">Day / Period</div>${periods.map(p => `<div class="schedule-header">${p}</div>`).join('')}`;
+    
+    days.forEach(day => {
+        html += `<div class="schedule-day">${day}</div>`;
+        periods.forEach(period => {
+            const isOccupied = Math.random() > 0.6;
+            const cellClass = isOccupied ? 'occupied' : 'available';
+            const content = isOccupied ? 'Occupied' : 'Free';
+            html += `<div class="schedule-cell ${cellClass}">${content}</div>`;
+        });
+    });
+    
+    container.innerHTML = html;
+}
+
+function loadBookingClassrooms() {
+    const select = document.getElementById('bookingClassroom');
+    currentClassrooms.forEach(classroom => {
+        if (classroom.status === 'available') {
+            const option = new Option(`${classroom.number} (${classroom.type})`, classroom.id);
+            select.add(option);
+        }
+    });
+}
+
+function filterAvailability() {
+    showToast('Filtering classrooms...', 'info');
+    // Implementation for filtering would go here
+    renderClassrooms();
+}
+
+function bookClassroom() {
+    showModal('bookClassroomModal');
+}
+
+function bookSelectedClassroom() {
+    if (selectedClassroom) {
+        document.getElementById('bookingClassroom').value = selectedClassroom.id;
+        closeModal('classroomDetailsModal');
+        showModal('bookClassroomModal');
+    }
+}
+
+function submitBooking() {
+    const classroom = document.getElementById('bookingClassroom').value;
+    const date = document.getElementById('bookingDate').value;
+    const day = document.getElementById('bookingDay').value;
+    const period = document.getElementById('bookingPeriod').value;
+    const purpose = document.getElementById('bookingPurpose').value;
+    
+    if (!classroom || !date || !day || !period || !purpose) {
+        showToast('Please fill in all required fields', 'error');
+        return;
+    }
+    
+    showToast('Classroom booked successfully!', 'success');
+    closeModal('bookClassroomModal');
+    document.getElementById('bookingForm').reset();
+}
+
+function showModal(modalId) {
+    const modal = document.getElementById(modalId);
+    modal.style.display = 'block';
+    modal.classList.add('show');
+    document.body.classList.add('modal-open');
+    
+    const backdrop = document.createElement('div');
+    backdrop.className = 'modal-backdrop fade show';
+    backdrop.id = 'customBackdrop';
+    document.body.appendChild(backdrop);
+    backdrop.onclick = () => closeModal(modalId);
+}
+
+function closeModal(modalId) {
+    const modal = document.getElementById(modalId);
+    const backdrop = document.getElementById('customBackdrop');
+    
+    if (modal) {
+        modal.style.display = 'none';
+        modal.classList.remove('show');
+    }
+    if (backdrop) backdrop.remove();
+    document.body.classList.remove('modal-open');
+}
+
+function showToast(message, type = 'info') {
+    const toast = document.createElement('div');
+    toast.style.cssText = `position: fixed; top: 20px; right: 20px; background: ${type === 'success' ? '#28a745' : type === 'error' ? '#dc3545' : type === 'warning' ? '#ffc107' : '#17a2b8'}; color: ${type === 'warning' ? '#000' : '#fff'}; padding: 12px 20px; border-radius: 6px; z-index: 10000; font-size: 14px; box-shadow: 0 4px 12px rgba(0,0,0,0.3);`;
+    toast.textContent = message;
+    document.body.appendChild(toast);
+    setTimeout(() => document.body.removeChild(toast), 3000);
+}
+</script>
+{% endblock %}

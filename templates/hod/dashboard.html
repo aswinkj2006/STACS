@@ -1,0 +1,616 @@
+{% extends "base.html" %}
+
+{% block title %}HOD Dashboard - STACS{% endblock %}
+
+{% block content %}
+<div class="hod-dashboard-container">
+    <!-- Welcome Header -->
+    <div class="welcome-header mb-4">
+        <div class="flex justify-between items-center">
+            <div>
+                <h1 class="page-title" style="font-size: 2.5rem; font-weight: 600; color: var(--primary-green); margin-bottom: 0.5rem;">
+                    <i class="fas fa-user-tie"></i>
+                    Welcome, HOD
+                </h1>
+                <p class="page-subtitle text-muted" id="departmentInfo">
+                    Department of Computer Science & Engineering
+                </p>
+            </div>
+            <div class="header-actions flex gap-2">
+                <button class="btn btn-outline" onclick="refreshDashboard()">
+                    <i class="fas fa-sync-alt"></i>
+                    Refresh
+                </button>
+                <button class="btn btn-secondary" onclick="window.location.href='/logout'">
+                    <i class="fas fa-sign-out-alt"></i>
+                    Logout
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Quick Stats Cards -->
+    <div class="stats-grid grid grid-4 gap-4 mb-4">
+        <div class="stat-card card">
+            <div class="stat-icon">
+                <i class="fas fa-clock text-warning"></i>
+            </div>
+            <div class="stat-content">
+                <div class="stat-value" id="pendingTimetables">0</div>
+                <div class="stat-label">Pending Reviews</div>
+            </div>
+        </div>
+        
+        <div class="stat-card card">
+            <div class="stat-icon">
+                <i class="fas fa-check-circle text-success"></i>
+            </div>
+            <div class="stat-content">
+                <div class="stat-value" id="approvedTimetables">0</div>
+                <div class="stat-label">Approved Today</div>
+            </div>
+        </div>
+        
+        <div class="stat-card card">
+            <div class="stat-icon">
+                <i class="fas fa-users text-info"></i>
+            </div>
+            <div class="stat-content">
+                <div class="stat-value" id="teacherCount">0</div>
+                <div class="stat-label">Department Teachers</div>
+            </div>
+        </div>
+        
+        <div class="stat-card card">
+            <div class="stat-icon">
+                <i class="fas fa-door-open text-primary"></i>
+            </div>
+            <div class="stat-content">
+                <div class="stat-value" id="availableRooms">0</div>
+                <div class="stat-label">Available Rooms</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Action Cards -->
+    <div class="action-cards-grid grid grid-3 gap-4 mb-4">
+        <!-- Timetable Review Card -->
+        <div class="action-card card" onclick="window.location.href='/hod/review-timetables'">
+            <div class="card-icon">
+                <i class="fas fa-clipboard-check"></i>
+            </div>
+            <div class="card-content">
+                <h3 class="card-title">Review Timetables</h3>
+                <p class="card-description">
+                    Review, approve, or request changes to submitted timetables
+                </p>
+                <div class="card-badge" id="reviewBadge">
+                    <span class="badge badge-warning">3 Pending</span>
+                </div>
+            </div>
+            <div class="card-arrow">
+                <i class="fas fa-chevron-right"></i>
+            </div>
+        </div>
+
+        <!-- Teacher Substitution Card -->
+        <div class="action-card card" onclick="window.location.href='/hod/substitution'">
+            <div class="card-icon">
+                <i class="fas fa-user-friends"></i>
+            </div>
+            <div class="card-content">
+                <h3 class="card-title">Teacher Substitution</h3>
+                <p class="card-description">
+                    Manage teacher substitutions and emergency replacements
+                </p>
+                <div class="card-badge">
+                    <span class="badge badge-info">Available</span>
+                </div>
+            </div>
+            <div class="card-arrow">
+                <i class="fas fa-chevron-right"></i>
+            </div>
+        </div>
+
+        <!-- Classroom Availability Card -->
+        <div class="action-card card" onclick="window.location.href='/hod/classroom-availability'">
+            <div class="card-icon">
+                <i class="fas fa-door-closed"></i>
+            </div>
+            <div class="card-content">
+                <h3 class="card-title">Classroom Availability</h3>
+                <p class="card-description">
+                    Check real-time classroom availability and bookings
+                </p>
+                <div class="card-badge">
+                    <span class="badge badge-success">Live</span>
+                </div>
+            </div>
+            <div class="card-arrow">
+                <i class="fas fa-chevron-right"></i>
+            </div>
+        </div>
+    </div>
+
+    <!-- Recent Activity & Quick Actions -->
+    <div class="grid grid-2 gap-4">
+        <!-- Recent Activity -->
+        <div class="recent-activity card">
+            <div class="card-header">
+                <h3 class="card-title">
+                    <i class="fas fa-history"></i>
+                    Recent Activity
+                </h3>
+                <button class="btn btn-sm btn-outline" onclick="loadRecentActivity()">
+                    <i class="fas fa-refresh"></i>
+                </button>
+            </div>
+            <div class="card-body">
+                <div id="recentActivityList" class="activity-list">
+                    <div class="activity-item">
+                        <div class="activity-icon">
+                            <i class="fas fa-check-circle text-success"></i>
+                        </div>
+                        <div class="activity-content">
+                            <div class="activity-title">Timetable Approved</div>
+                            <div class="activity-description">CSE Year 2 Semester 3 timetable approved</div>
+                            <div class="activity-time">2 hours ago</div>
+                        </div>
+                    </div>
+                    
+                    <div class="activity-item">
+                        <div class="activity-icon">
+                            <i class="fas fa-user-plus text-info"></i>
+                        </div>
+                        <div class="activity-content">
+                            <div class="activity-title">Substitution Assigned</div>
+                            <div class="activity-description">Dr. Smith assigned to cover Period 3</div>
+                            <div class="activity-time">4 hours ago</div>
+                        </div>
+                    </div>
+                    
+                    <div class="activity-item">
+                        <div class="activity-icon">
+                            <i class="fas fa-exclamation-triangle text-warning"></i>
+                        </div>
+                        <div class="activity-content">
+                            <div class="activity-title">Timetable Revision Requested</div>
+                            <div class="activity-description">Minor conflicts found in AIML timetable</div>
+                            <div class="activity-time">6 hours ago</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="quick-actions card">
+            <div class="card-header">
+                <h3 class="card-title">
+                    <i class="fas fa-bolt"></i>
+                    Quick Actions
+                </h3>
+            </div>
+            <div class="card-body">
+                <div class="quick-actions-grid">
+                    <button class="quick-action-btn" onclick="quickApproveAll()">
+                        <i class="fas fa-check-double"></i>
+                        <span>Approve All Pending</span>
+                    </button>
+                    
+                    <button class="quick-action-btn" onclick="emergencySubstitution()">
+                        <i class="fas fa-ambulance"></i>
+                        <span>Emergency Substitution</span>
+                    </button>
+                    
+                    <button class="quick-action-btn" onclick="viewMasterTimetable()">
+                        <i class="fas fa-calendar-alt"></i>
+                        <span>Master Timetable</span>
+                    </button>
+                    
+                    <button class="quick-action-btn" onclick="generateReports()">
+                        <i class="fas fa-chart-bar"></i>
+                        <span>Generate Reports</span>
+                    </button>
+                    
+                    <button class="quick-action-btn" onclick="teacherAvailability()">
+                        <i class="fas fa-user-clock"></i>
+                        <span>Teacher Availability</span>
+                    </button>
+                    
+                    <button class="quick-action-btn" onclick="classroomBooking()">
+                        <i class="fas fa-bookmark"></i>
+                        <span>Book Classroom</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.hod-dashboard-container {
+    animation: fadeIn 0.8s ease;
+}
+
+.stats-grid {
+    margin-bottom: 2rem;
+}
+
+.stat-card {
+    display: flex;
+    align-items: center;
+    padding: 1.5rem;
+    transition: all 0.3s ease;
+    cursor: pointer;
+}
+
+.stat-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+}
+
+.stat-icon {
+    font-size: 2.5rem;
+    margin-right: 1rem;
+    width: 60px;
+    text-align: center;
+}
+
+.stat-content {
+    flex: 1;
+}
+
+.stat-value {
+    font-size: 2rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    margin-bottom: 0.25rem;
+}
+
+.stat-label {
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.action-cards-grid {
+    margin-bottom: 2rem;
+}
+
+.action-card {
+    display: flex;
+    align-items: center;
+    padding: 2rem;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+}
+
+.action-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: -100%;
+    width: 100%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+    transition: left 0.5s ease;
+}
+
+.action-card:hover::before {
+    left: 100%;
+}
+
+.action-card:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 12px 30px rgba(0, 0, 0, 0.2);
+}
+
+.card-icon {
+    font-size: 3rem;
+    color: var(--primary-green);
+    margin-right: 1.5rem;
+    width: 80px;
+    text-align: center;
+}
+
+.card-content {
+    flex: 1;
+}
+
+.card-title {
+    font-size: 1.3rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 0.5rem;
+}
+
+.card-description {
+    color: var(--text-muted);
+    font-size: 0.95rem;
+    line-height: 1.4;
+    margin-bottom: 1rem;
+}
+
+.card-badge {
+    margin-bottom: 0.5rem;
+}
+
+.card-arrow {
+    font-size: 1.5rem;
+    color: var(--primary-green);
+    opacity: 0.7;
+    transition: all 0.3s ease;
+}
+
+.action-card:hover .card-arrow {
+    opacity: 1;
+    transform: translateX(5px);
+}
+
+.badge {
+    padding: 0.25rem 0.75rem;
+    border-radius: 1rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.badge-warning {
+    background: var(--warning);
+    color: white;
+}
+
+.badge-info {
+    background: var(--info);
+    color: white;
+}
+
+.badge-success {
+    background: var(--success);
+    color: white;
+}
+
+.activity-list {
+    max-height: 400px;
+    overflow-y: auto;
+}
+
+.activity-item {
+    display: flex;
+    align-items: flex-start;
+    padding: 1rem 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.activity-item:last-child {
+    border-bottom: none;
+}
+
+.activity-icon {
+    font-size: 1.2rem;
+    margin-right: 1rem;
+    width: 30px;
+    text-align: center;
+    margin-top: 0.25rem;
+}
+
+.activity-content {
+    flex: 1;
+}
+
+.activity-title {
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 0.25rem;
+}
+
+.activity-description {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+    margin-bottom: 0.25rem;
+}
+
+.activity-time {
+    color: var(--text-light);
+    font-size: 0.8rem;
+}
+
+.quick-actions-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1rem;
+}
+
+.quick-action-btn {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 1.5rem 1rem;
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 0.5rem;
+    color: var(--text-primary);
+    text-decoration: none;
+    transition: all 0.3s ease;
+    cursor: pointer;
+}
+
+.quick-action-btn:hover {
+    background: rgba(40, 167, 69, 0.1);
+    border-color: var(--primary-green);
+    transform: translateY(-2px);
+}
+
+.quick-action-btn i {
+    font-size: 1.5rem;
+    margin-bottom: 0.5rem;
+    color: var(--primary-green);
+}
+
+.quick-action-btn span {
+    font-size: 0.9rem;
+    font-weight: 500;
+    text-align: center;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 768px) {
+    .stats-grid {
+        grid-template-columns: repeat(2, 1fr);
+    }
+    
+    .action-cards-grid {
+        grid-template-columns: 1fr;
+    }
+    
+    .quick-actions-grid {
+        grid-template-columns: 1fr;
+    }
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    loadDashboardData();
+});
+
+async function loadDashboardData() {
+    try {
+        // Load dashboard statistics
+        const response = await fetch('/api/hod/dashboard-stats');
+        const data = await response.json();
+        
+        if (data.success) {
+            updateDashboardStats(data);
+        }
+    } catch (error) {
+        console.error('Error loading dashboard data:', error);
+    }
+}
+
+function updateDashboardStats(data) {
+    document.getElementById('pendingTimetables').textContent = data.pending_reviews || 0;
+    document.getElementById('approvedTimetables').textContent = data.approved_today || 0;
+    document.getElementById('teacherCount').textContent = data.teacher_count || 0;
+    document.getElementById('availableRooms').textContent = data.available_rooms || 0;
+    
+    // Update department info
+    if (data.department_name) {
+        document.getElementById('departmentInfo').textContent = `Department of ${data.department_name}`;
+    }
+    
+    // Update page title with department code
+    if (data.department_code) {
+        document.querySelector('.page-title').innerHTML = `
+            <i class="fas fa-user-tie"></i>
+            Welcome, ${data.department_code} HOD
+        `;
+    }
+    
+    // Update review badge
+    const reviewBadge = document.getElementById('reviewBadge');
+    if (data.pending_reviews > 0) {
+        reviewBadge.innerHTML = `<span class="badge badge-warning">${data.pending_reviews} Pending</span>`;
+    } else {
+        reviewBadge.innerHTML = `<span class="badge badge-success">All Clear</span>`;
+    }
+    
+    // Show department-specific message
+    if (data.total_filtered !== undefined) {
+        showToast(`Showing ${data.total_filtered} timetables for ${data.department_code} department`, 'info');
+    }
+}
+
+function refreshDashboard() {
+    showToast('Refreshing dashboard...', 'info');
+    loadDashboardData();
+}
+
+function quickApproveAll() {
+    if (confirm('Are you sure you want to approve all pending timetables?')) {
+        showToast('Approving all pending timetables...', 'info');
+        // Implementation for bulk approval
+    }
+}
+
+function emergencySubstitution() {
+    window.location.href = '/hod/substitution?emergency=true';
+}
+
+function viewMasterTimetable() {
+    window.location.href = '/hod/master-timetable';
+}
+
+function generateReports() {
+    showToast('Generating reports...', 'info');
+    // Implementation for report generation
+}
+
+function teacherAvailability() {
+    window.location.href = '/hod/teacher-availability';
+}
+
+function classroomBooking() {
+    window.location.href = '/hod/classroom-availability';
+}
+
+function loadRecentActivity() {
+    showToast('Loading recent activity...', 'info');
+    // Implementation for loading recent activity
+}
+
+// Simple toast function
+function showToast(message, type = 'info') {
+    const toast = document.createElement('div');
+    toast.className = `toast toast-${type}`;
+    toast.style.cssText = `
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        background: ${type === 'success' ? '#28a745' : type === 'error' ? '#dc3545' : type === 'warning' ? '#ffc107' : '#17a2b8'};
+        color: ${type === 'warning' ? '#000' : '#fff'};
+        padding: 12px 20px;
+        border-radius: 6px;
+        z-index: 10000;
+        font-size: 14px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        animation: slideIn 0.3s ease;
+    `;
+    toast.textContent = message;
+    
+    document.body.appendChild(toast);
+    
+    setTimeout(() => {
+        toast.style.animation = 'slideOut 0.3s ease';
+        setTimeout(() => {
+            if (document.body.contains(toast)) {
+                document.body.removeChild(toast);
+            }
+        }, 300);
+    }, 3000);
+}
+
+// Add CSS animations for toast
+const style = document.createElement('style');
+style.textContent = `
+    @keyframes slideIn {
+        from { transform: translateX(100%); opacity: 0; }
+        to { transform: translateX(0); opacity: 1; }
+    }
+    @keyframes slideOut {
+        from { transform: translateX(0); opacity: 1; }
+        to { transform: translateX(100%); opacity: 0; }
+    }
+`;
+document.head.appendChild(style);
+</script>
+{% endblock %}

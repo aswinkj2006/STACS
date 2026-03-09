@@ -1,0 +1,721 @@
+{% extends "base.html" %}
+
+{% block title %}General Data Configuration - STACS{% endblock %}
+
+{% block content %}
+<div class="general-data-container">
+    <div class="page-header mb-4">
+        <div class="flex justify-between items-center">
+            <div>
+                <h1 class="page-title" style="font-size: 2rem; font-weight: 600; color: var(--primary-green); margin-bottom: 0.5rem;">
+                    <i class="fas fa-cogs"></i>
+                    General Data Configuration
+                </h1>
+                <p class="page-subtitle text-muted">
+                    Configure working days, periods, and time slots for timetable generation
+                </p>
+            </div>
+            <div class="page-actions flex gap-2">
+                <button class="btn btn-outline" onclick="bulkImportModal()">
+                    <i class="fas fa-upload"></i>
+                    Bulk Import
+                </button>
+                <button class="btn btn-outline" onclick="loadCurrentConfig()">
+                    <i class="fas fa-refresh"></i>
+                    Reload Config
+                </button>
+                <button class="btn btn-success" onclick="saveConfiguration()">
+                    <i class="fas fa-save"></i>
+                    Save Configuration
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Configuration Form -->
+    <div class="config-section card mb-4">
+        <div class="card-header">
+            <h3 class="card-title">
+                <i class="fas fa-calendar"></i>
+                Basic Configuration
+            </h3>
+        </div>
+        <div class="card-body">
+            <form id="generalDataForm">
+                <div class="grid grid-3 gap-2">
+                    <div class="form-group">
+                        <label for="workingDays" class="form-label">Working Days *</label>
+                        <select id="workingDays" name="working_days" class="form-control" required onchange="updateTimeSlots()">
+                            <option value="">Select Days</option>
+                            <option value="5">5 Days (Mon-Fri)</option>
+                            <option value="6">6 Days (Mon-Sat)</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="totalPeriods" class="form-label">Total Periods *</label>
+                        <input type="number" id="totalPeriods" name="total_periods" class="form-control" required min="4" max="12" placeholder="8" onchange="updateTimeSlots()">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="totalBreaks" class="form-label">Total Breaks *</label>
+                        <input type="number" id="totalBreaks" name="total_breaks" class="form-control" required min="1" max="4" placeholder="2" onchange="updateTimeSlots()">
+                    </div>
+                </div>
+                
+                <div class="alert alert-info mt-3">
+                    <i class="fas fa-info-circle"></i>
+                    <strong>Note:</strong> Changes to periods and breaks will automatically generate time slots below. You can customize the time slots as needed.
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Time Slots Configuration -->
+    <div class="time-slots-section card">
+        <div class="card-header">
+            <h3 class="card-title">
+                <i class="fas fa-clock"></i>
+                Time Slots Configuration
+            </h3>
+            <div class="card-actions">
+                <button class="btn btn-outline btn-sm" onclick="generateDefaultSlots()">
+                    <i class="fas fa-magic"></i>
+                    Generate Default
+                </button>
+            </div>
+        </div>
+        <div class="card-body">
+            <div id="timeSlotsContainer">
+                <div class="text-center text-muted py-4">
+                    <i class="fas fa-clock"></i>
+                    <p>Configure basic settings above to generate time slots</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Current Configuration Display -->
+    <div class="current-config-section card mt-4">
+        <div class="card-header">
+            <h3 class="card-title">
+                <i class="fas fa-eye"></i>
+                Current Configuration
+            </h3>
+        </div>
+        <div class="card-body">
+            <div id="currentConfigDisplay">
+                <div class="text-center text-muted py-4">
+                    <i class="fas fa-info-circle"></i>
+                    <p>No configuration found. Please set up the general data above.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Bulk Import Modal -->
+<div id="bulkImportModal" class="modal" style="display: none;">
+    <div class="modal-content card" style="max-width: 500px; width: 90%;">
+        <div class="modal-header flex justify-between items-center mb-3">
+            <h3 class="modal-title">Bulk Import General Data</h3>
+            <button onclick="closeBulkImportModal()" class="btn btn-outline" style="padding: 0.5rem;">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="modal-body">
+            <div class="import-steps">
+                <div class="step mb-3">
+                    <h4>Step 1: Download Template</h4>
+                    <button class="btn btn-outline" onclick="downloadTemplate()">
+                        <i class="fas fa-download"></i>
+                        Download Excel Template
+                    </button>
+                </div>
+                
+                <div class="step mb-3">
+                    <h4>Step 2: Fill Data and Upload</h4>
+                    <input type="file" id="importFile" accept=".xlsx,.xls,.csv" style="display: none;" onchange="handleFileUpload(this)">
+                    <button class="btn btn-primary" onclick="document.getElementById('importFile').click()">
+                        <i class="fas fa-upload"></i>
+                        Upload File
+                    </button>
+                </div>
+                
+                <div id="importPreview" style="display: none;">
+                    <h4>Preview Data:</h4>
+                    <div id="previewTable" style="max-height: 300px; overflow-y: auto;"></div>
+                    <div class="import-actions mt-3 flex gap-2">
+                        <button class="btn btn-success" onclick="confirmImport()">
+                            <i class="fas fa-check"></i>
+                            Confirm Import
+                        </button>
+                        <button class="btn btn-secondary" onclick="cancelImport()">
+                            <i class="fas fa-times"></i>
+                            Cancel
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.general-data-container {
+    animation: fadeIn 0.8s ease;
+}
+
+.time-slot-row {
+    display: grid;
+    grid-template-columns: 80px 120px 120px 120px 1fr;
+    gap: 1rem;
+    align-items: center;
+    padding: 0.75rem;
+    border: 1px solid var(--border-color);
+    border-radius: 0.375rem;
+    margin-bottom: 0.5rem;
+    background: var(--card-bg);
+}
+
+.time-slot-row:hover {
+    background: var(--light-green);
+}
+
+.slot-number {
+    font-weight: 600;
+    color: var(--primary-green);
+}
+
+.slot-type-badge {
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.25rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+.slot-type-period {
+    background: var(--light-green);
+    color: var(--primary-green);
+}
+
+.slot-type-break {
+    background: rgba(255, 193, 7, 0.2);
+    color: var(--warning);
+}
+
+.time-input {
+    padding: 0.375rem 0.5rem;
+    border: 1px solid var(--border-color);
+    border-radius: 0.25rem;
+    font-size: 0.875rem;
+}
+
+.config-summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 1rem;
+}
+
+.config-item {
+    padding: 1rem;
+    background: var(--light-green);
+    border-radius: 0.375rem;
+    text-align: center;
+}
+
+.config-value {
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: var(--primary-green);
+}
+
+.config-label {
+    font-size: 0.875rem;
+    color: var(--text-muted);
+    margin-top: 0.25rem;
+}
+
+.alert {
+    padding: 0.75rem 1rem;
+    border-radius: 0.375rem;
+    border: 1px solid transparent;
+}
+
+.alert-info {
+    background: rgba(23, 162, 184, 0.1);
+    border-color: rgba(23, 162, 184, 0.2);
+    color: var(--info);
+}
+
+.alert-success {
+    background: rgba(40, 167, 69, 0.1);
+    border-color: rgba(40, 167, 69, 0.2);
+    color: var(--success);
+}
+
+.modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(5px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+}
+
+.modal-content {
+    animation: slideUp 0.3s ease;
+    max-height: 90vh;
+    overflow-y: auto;
+}
+</style>
+
+<script>
+let currentConfig = null;
+let timeSlots = [];
+
+document.addEventListener('DOMContentLoaded', function() {
+    loadCurrentConfig();
+});
+
+async function loadCurrentConfig() {
+    try {
+        const response = await STACS.api('/api/admin/general-data');
+        
+        if (response.success && response.general_data) {
+            currentConfig = response.general_data;
+            displayCurrentConfig();
+            populateForm();
+        } else {
+            currentConfig = null;
+            displayCurrentConfig();
+        }
+    } catch (error) {
+        console.error('Error loading configuration:', error);
+        STACS.showToast('Error loading configuration', 'error');
+    }
+}
+
+function displayCurrentConfig() {
+    const container = document.getElementById('currentConfigDisplay');
+    
+    if (!currentConfig) {
+        container.innerHTML = `
+            <div class="text-center text-muted py-4">
+                <i class="fas fa-info-circle"></i>
+                <p>No configuration found. Please set up the general data above.</p>
+            </div>
+        `;
+        return;
+    }
+    
+    container.innerHTML = `
+        <div class="config-summary">
+            <div class="config-item">
+                <div class="config-value">${currentConfig.working_days}</div>
+                <div class="config-label">Working Days</div>
+            </div>
+            <div class="config-item">
+                <div class="config-value">${currentConfig.total_periods}</div>
+                <div class="config-label">Total Periods</div>
+            </div>
+            <div class="config-item">
+                <div class="config-value">${currentConfig.total_breaks}</div>
+                <div class="config-label">Total Breaks</div>
+            </div>
+            <div class="config-item">
+                <div class="config-value">${currentConfig.time_slots ? currentConfig.time_slots.length : 0}</div>
+                <div class="config-label">Time Slots</div>
+            </div>
+        </div>
+        
+        ${currentConfig.time_slots && currentConfig.time_slots.length > 0 ? `
+            <div class="mt-4">
+                <h4>Time Slots:</h4>
+                <div class="time-slots-display">
+                    ${currentConfig.time_slots.map(slot => `
+                        <div class="time-slot-row">
+                            <div class="slot-number">Slot ${slot.slot_number}</div>
+                            <div><span class="slot-type-badge slot-type-${slot.slot_type}">${slot.slot_type.charAt(0).toUpperCase() + slot.slot_type.slice(1)}</span></div>
+                            <div>${slot.start_time}</div>
+                            <div>${slot.end_time}</div>
+                            <div></div>
+                        </div>
+                    `).join('')}
+                </div>
+            </div>
+        ` : ''}
+    `;
+}
+
+function populateForm() {
+    if (!currentConfig) return;
+    
+    document.getElementById('workingDays').value = currentConfig.working_days;
+    document.getElementById('totalPeriods').value = currentConfig.total_periods;
+    document.getElementById('totalBreaks').value = currentConfig.total_breaks;
+    
+    if (currentConfig.time_slots) {
+        timeSlots = [...currentConfig.time_slots];
+        renderTimeSlots();
+    }
+}
+
+function updateTimeSlots() {
+    const periods = parseInt(document.getElementById('totalPeriods').value) || 0;
+    const breaks = parseInt(document.getElementById('totalBreaks').value) || 0;
+    
+    if (periods > 0 && breaks > 0) {
+        generateTimeSlots(periods, breaks);
+    }
+}
+
+function generateTimeSlots(periods, breaks) {
+    timeSlots = [];
+    let slotNumber = 1;
+    
+    // Generate periods and breaks in alternating pattern
+    const totalSlots = periods + breaks;
+    const periodsPerBreak = Math.floor(periods / breaks);
+    
+    let periodCount = 0;
+    let breakCount = 0;
+    
+    for (let i = 0; i < totalSlots; i++) {
+        if (breakCount < breaks && periodCount >= periodsPerBreak * (breakCount + 1)) {
+            // Add break
+            timeSlots.push({
+                slot_number: slotNumber++,
+                slot_type: 'break',
+                start_time: '',
+                end_time: ''
+            });
+            breakCount++;
+        } else if (periodCount < periods) {
+            // Add period
+            timeSlots.push({
+                slot_number: slotNumber++,
+                slot_type: 'period',
+                start_time: '',
+                end_time: ''
+            });
+            periodCount++;
+        }
+    }
+    
+    renderTimeSlots();
+}
+
+function generateDefaultSlots() {
+    const periods = parseInt(document.getElementById('totalPeriods').value) || 8;
+    const breaks = parseInt(document.getElementById('totalBreaks').value) || 2;
+    
+    if (periods === 0 || breaks === 0) {
+        STACS.showToast('Please set periods and breaks first', 'warning');
+        return;
+    }
+    
+    timeSlots = [];
+    let currentTime = new Date();
+    currentTime.setHours(9, 0, 0, 0); // Start at 9:00 AM
+    
+    let slotNumber = 1;
+    let periodCount = 0;
+    let breakCount = 0;
+    
+    const periodsPerBreak = Math.floor(periods / breaks);
+    const periodDuration = 50; // 50 minutes
+    const breakDuration = 15; // 15 minutes
+    
+    while (periodCount < periods || breakCount < breaks) {
+        if (breakCount < breaks && periodCount >= periodsPerBreak * (breakCount + 1)) {
+            // Add break
+            const startTime = formatTime(currentTime);
+            currentTime.setMinutes(currentTime.getMinutes() + breakDuration);
+            const endTime = formatTime(currentTime);
+            
+            timeSlots.push({
+                slot_number: slotNumber++,
+                slot_type: 'break',
+                start_time: startTime,
+                end_time: endTime
+            });
+            breakCount++;
+        } else if (periodCount < periods) {
+            // Add period
+            const startTime = formatTime(currentTime);
+            currentTime.setMinutes(currentTime.getMinutes() + periodDuration);
+            const endTime = formatTime(currentTime);
+            
+            timeSlots.push({
+                slot_number: slotNumber++,
+                slot_type: 'period',
+                start_time: startTime,
+                end_time: endTime
+            });
+            periodCount++;
+        }
+    }
+    
+    renderTimeSlots();
+}
+
+function formatTime(date) {
+    return date.toTimeString().slice(0, 5);
+}
+
+function renderTimeSlots() {
+    const container = document.getElementById('timeSlotsContainer');
+    
+    if (timeSlots.length === 0) {
+        container.innerHTML = `
+            <div class="text-center text-muted py-4">
+                <i class="fas fa-clock"></i>
+                <p>Configure basic settings above to generate time slots</p>
+            </div>
+        `;
+        return;
+    }
+    
+    container.innerHTML = `
+        <div class="time-slots-header mb-3">
+            <div class="time-slot-row" style="background: var(--light-green); font-weight: 600;">
+                <div>Slot</div>
+                <div>Type</div>
+                <div>Start Time</div>
+                <div>End Time</div>
+                <div>Actions</div>
+            </div>
+        </div>
+        <div class="time-slots-list">
+            ${timeSlots.map((slot, index) => `
+                <div class="time-slot-row">
+                    <div class="slot-number">Slot ${slot.slot_number}</div>
+                    <div>
+                        <select class="form-control" onchange="updateSlotType(${index}, this.value)">
+                            <option value="period" ${slot.slot_type === 'period' ? 'selected' : ''}>Period</option>
+                            <option value="break" ${slot.slot_type === 'break' ? 'selected' : ''}>Break</option>
+                        </select>
+                    </div>
+                    <div>
+                        <input type="time" class="time-input" value="${slot.start_time}" onchange="updateSlotTime(${index}, 'start_time', this.value)">
+                    </div>
+                    <div>
+                        <input type="time" class="time-input" value="${slot.end_time}" onchange="updateSlotTime(${index}, 'end_time', this.value)">
+                    </div>
+                    <div>
+                        <button class="btn btn-error btn-sm" onclick="removeSlot(${index})" title="Remove">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('')}
+        </div>
+        <div class="mt-3">
+            <button class="btn btn-outline" onclick="addSlot()">
+                <i class="fas fa-plus"></i>
+                Add Slot
+            </button>
+        </div>
+    `;
+}
+
+function updateSlotType(index, type) {
+    timeSlots[index].slot_type = type;
+}
+
+function updateSlotTime(index, field, value) {
+    timeSlots[index][field] = value;
+}
+
+function removeSlot(index) {
+    timeSlots.splice(index, 1);
+    // Renumber slots
+    timeSlots.forEach((slot, i) => {
+        slot.slot_number = i + 1;
+    });
+    renderTimeSlots();
+}
+
+function addSlot() {
+    const newSlot = {
+        slot_number: timeSlots.length + 1,
+        slot_type: 'period',
+        start_time: '',
+        end_time: ''
+    };
+    timeSlots.push(newSlot);
+    renderTimeSlots();
+}
+
+async function saveConfiguration() {
+    const workingDays = document.getElementById('workingDays').value;
+    const totalPeriods = document.getElementById('totalPeriods').value;
+    const totalBreaks = document.getElementById('totalBreaks').value;
+    
+    if (!workingDays || !totalPeriods || !totalBreaks) {
+        STACS.showToast('Please fill all required fields', 'warning');
+        return;
+    }
+    
+    if (timeSlots.length === 0) {
+        STACS.showToast('Please configure time slots', 'warning');
+        return;
+    }
+    
+    // Validate time slots
+    for (let slot of timeSlots) {
+        if (!slot.start_time || !slot.end_time) {
+            STACS.showToast('Please fill all time slots', 'warning');
+            return;
+        }
+    }
+    
+    const configData = {
+        working_days: parseInt(workingDays),
+        total_periods: parseInt(totalPeriods),
+        total_breaks: parseInt(totalBreaks),
+        time_slots: timeSlots
+    };
+    
+    try {
+        const response = await STACS.api('/api/admin/general-data', {
+            method: 'POST',
+            data: configData
+        });
+        
+        if (response.success) {
+            STACS.showToast('Configuration saved successfully', 'success');
+            loadCurrentConfig();
+        }
+    } catch (error) {
+        console.error('Error saving configuration:', error);
+        STACS.showToast('Error saving configuration', 'error');
+    }
+}
+
+// Bulk import functions
+function bulkImportModal() {
+    document.getElementById('bulkImportModal').style.display = 'flex';
+}
+
+function closeBulkImportModal() {
+    document.getElementById('bulkImportModal').style.display = 'none';
+    document.getElementById('importPreview').style.display = 'none';
+}
+
+async function downloadTemplate() {
+    try {
+        const response = await fetch('/api/admin/download-template/general_data');
+        const blob = await response.blob();
+        
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'general_data_template.xlsx';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.URL.revokeObjectURL(url);
+        
+        STACS.showToast('Template downloaded successfully', 'success');
+    } catch (error) {
+        STACS.showToast('Error downloading template', 'error');
+    }
+}
+
+async function handleFileUpload(input) {
+    const file = input.files[0];
+    if (!file) return;
+    
+    try {
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('type', 'general_data');
+        
+        const response = await fetch('/api/admin/preview-import', {
+            method: 'POST',
+            body: formData
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            showImportPreview(result.data);
+        } else {
+            STACS.showToast(result.error || 'Error processing file', 'error');
+        }
+    } catch (error) {
+        STACS.showToast('Error uploading file', 'error');
+    }
+}
+
+function showImportPreview(data) {
+    const previewDiv = document.getElementById('importPreview');
+    const previewTable = document.getElementById('previewTable');
+    
+    let tableHTML = '<table class="table"><thead><tr>';
+    
+    if (data.length > 0) {
+        Object.keys(data[0]).forEach(key => {
+            tableHTML += `<th>${key}</th>`;
+        });
+        tableHTML += '</tr></thead><tbody>';
+        
+        data.slice(0, 5).forEach(row => {
+            tableHTML += '<tr>';
+            Object.values(row).forEach(value => {
+                tableHTML += `<td>${value}</td>`;
+            });
+            tableHTML += '</tr>';
+        });
+        
+        tableHTML += '</tbody></table>';
+        
+        if (data.length > 5) {
+            tableHTML += `<p class="text-muted">Showing 5 of ${data.length} rows</p>`;
+        }
+    }
+    
+    previewTable.innerHTML = tableHTML;
+    previewDiv.style.display = 'block';
+}
+
+async function confirmImport() {
+    const file = document.getElementById('importFile').files[0];
+    
+    try {
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('type', 'general_data');
+        
+        const response = await fetch('/api/admin/import-general-data', {
+            method: 'POST',
+            body: formData
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            STACS.showToast(result.message, 'success');
+            closeBulkImportModal();
+            loadCurrentConfig();
+        } else {
+            STACS.showToast(result.error || 'Error importing general data', 'error');
+        }
+    } catch (error) {
+        STACS.showToast('Error importing general data', 'error');
+    }
+}
+
+function cancelImport() {
+    document.getElementById('importPreview').style.display = 'none';
+    document.getElementById('importFile').value = '';
+}
+</script>
+{% endblock %}

@@ -1,0 +1,19 @@
+Hard constraints
+
+1. Teacher Clash throughout across all timetables
+2. Double booking of classroom - classroom clash across all timetables
+3. No more than 2 consecutive periods for teachers
+4. All Classes must be assigned as per requirements (  +1 than requirement is fine )
+5. All Classes must be filled
+6. All Practical Courses and practical for blended must be assigned
+7. If Fixed Period is given make sure its in that slot as a constraints
+
+Soft constraints/Choice-Based Constraints
+
+1. 1 Break per period for teacher
+2. Theory in the morning
+3. Practical in the afternoon
+4. Maximum 2 same theory classes a day.
+5. Maximum 2 same practical classes a day.
+
+// Add more constraints if needed and do-able i just need it to work for sure.

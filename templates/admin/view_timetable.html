@@ -1,0 +1,489 @@
+{% extends "base.html" %}
+
+{% block title %}View Timetable - STACS{% endblock %}
+
+{% block content %}
+<div class="view-timetable-container">
+    <div class="page-header mb-4">
+        <div class="flex justify-between items-center">
+            <div>
+                <h1 class="page-title" style="font-size: 2rem; font-weight: 600; color: var(--primary-green); margin-bottom: 0.5rem;">
+                    <i class="fas fa-calendar-alt"></i>
+                    View Timetable
+                </h1>
+                <p class="page-subtitle text-muted" id="timetableInfo">
+                    Loading timetable information...
+                </p>
+            </div>
+            <div class="page-actions flex gap-2">
+                <button class="btn btn-outline" onclick="goBack()">
+                    <i class="fas fa-arrow-left"></i>
+                    Back
+                </button>
+                <button class="btn btn-secondary" onclick="editTimetable()" id="editBtn" style="display: none;">
+                    <i class="fas fa-edit"></i>
+                    Edit
+                </button>
+                <button class="btn btn-success" onclick="submitForApproval()" id="approvalBtn" style="display: none;">
+                    <i class="fas fa-paper-plane"></i>
+                    Submit for Approval
+                </button>
+                <button class="btn btn-primary" onclick="exportTimetable()">
+                    <i class="fas fa-download"></i>
+                    Export
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Timetable Info -->
+    <div class="timetable-info card mb-4" id="timetableInfoCard" style="display: none;">
+        <div class="card-body">
+            <div class="grid grid-4 gap-3">
+                <div class="info-item">
+                    <div class="info-label">Quality Score</div>
+                    <div class="info-value" id="qualityScore">-</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Conflicts</div>
+                    <div class="info-value" id="conflictsCount">-</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Status</div>
+                    <div class="info-value" id="timetableStatus">-</div>
+                </div>
+                <div class="info-item">
+                    <div class="info-label">Generated</div>
+                    <div class="info-value" id="generatedDate">-</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Department Tabs -->
+    <div class="department-tabs mb-4" id="departmentTabs" style="display: none;">
+        <div class="tabs-container">
+            <div class="tabs-nav" id="tabsNav">
+                <!-- Tabs will be generated here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Timetable Display -->
+    <div class="timetable-display card" id="timetableDisplay" style="display: none;">
+        <div class="card-header">
+            <h3 class="card-title">
+                <i class="fas fa-table"></i>
+                <span id="currentDepartmentTitle">Timetable</span>
+            </h3>
+        </div>
+        <div class="card-body">
+            <div class="timetable-container">
+                <div id="timetableContent">
+                    <!-- Timetable will be rendered here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading State -->
+    <div class="loading-state card" id="loadingState">
+        <div class="card-body text-center">
+            <i class="fas fa-spinner fa-spin fa-2x mb-3"></i>
+            <p>Loading timetable...</p>
+        </div>
+    </div>
+
+    <!-- Error State -->
+    <div class="error-state card" id="errorState" style="display: none;">
+        <div class="card-body text-center">
+            <i class="fas fa-exclamation-triangle fa-2x mb-3 text-warning"></i>
+            <p id="errorMessage">Error loading timetable</p>
+            <button class="btn btn-primary mt-3" onclick="loadTimetable()">
+                <i class="fas fa-redo"></i>
+                Retry
+            </button>
+        </div>
+    </div>
+</div>
+
+<style>
+.view-timetable-container {
+    animation: fadeIn 0.8s ease;
+}
+
+.info-item {
+    text-align: center;
+    padding: 1rem;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 0.5rem;
+    border: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.info-label {
+    font-size: 0.875rem;
+    color: var(--text-muted);
+    margin-bottom: 0.5rem;
+}
+
+.info-value {
+    font-size: 1.5rem;
+    font-weight: 600;
+    color: var(--primary-green);
+}
+
+.tabs-container {
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 0.5rem;
+    padding: 0.5rem;
+}
+
+.tabs-nav {
+    display: flex;
+    gap: 0.5rem;
+    flex-wrap: wrap;
+}
+
+.tab-btn {
+    padding: 0.75rem 1.5rem;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    border-radius: 0.375rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-weight: 500;
+}
+
+.tab-btn:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--text-primary);
+}
+
+.tab-btn.active {
+    background: var(--primary-green);
+    color: white;
+}
+
+.timetable-container {
+    overflow-x: auto;
+}
+
+.timetable-grid {
+    min-width: 800px;
+    display: grid;
+    grid-template-columns: 120px repeat(auto-fit, minmax(150px, 1fr));
+    gap: 1px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 0.5rem;
+    overflow: hidden;
+}
+
+.timetable-header {
+    background: var(--primary-green);
+    color: white;
+    padding: 1rem;
+    font-weight: 600;
+    text-align: center;
+}
+
+.timetable-time {
+    background: rgba(255, 255, 255, 0.05);
+    padding: 1rem;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+}
+
+.timetable-cell {
+    background: rgba(255, 255, 255, 0.02);
+    padding: 0.75rem;
+    min-height: 80px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    transition: all 0.2s ease;
+}
+
+.timetable-cell:hover {
+    background: rgba(255, 255, 255, 0.05);
+}
+
+.timetable-cell.has-class {
+    background: rgba(40, 167, 69, 0.1);
+    border-color: var(--primary-green);
+}
+
+.timetable-cell.break {
+    background: rgba(255, 193, 7, 0.1);
+    border-color: var(--warning);
+    color: var(--warning);
+}
+
+.class-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
+}
+
+.course-code {
+    font-weight: 600;
+    color: var(--primary-green);
+}
+
+.teacher-name {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+.classroom-number {
+    font-size: 0.8rem;
+    color: var(--info);
+}
+
+.loading-state, .error-state {
+    min-height: 300px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+@media (max-width: 768px) {
+    .tabs-nav {
+        flex-direction: column;
+    }
+    
+    .page-actions {
+        flex-direction: column;
+        gap: 0.5rem;
+    }
+    
+    .grid-4 {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}
+</style>
+
+<script>
+const timetableId = {{ timetable_id }};
+let timetableData = null;
+let currentDepartment = null;
+
+document.addEventListener('DOMContentLoaded', function() {
+    loadTimetable();
+});
+
+async function loadTimetable() {
+    try {
+        showLoading();
+        
+        const response = await STACS.api(`/api/admin/timetables/${timetableId}`);
+        
+        if (response.success) {
+            timetableData = response.timetable;
+            displayTimetableInfo();
+            setupDepartmentTabs();
+            hideLoading();
+        } else {
+            showError(response.error || 'Failed to load timetable');
+        }
+    } catch (error) {
+        console.error('Error loading timetable:', error);
+        showError('Error loading timetable: ' + error.message);
+    }
+}
+
+function displayTimetableInfo() {
+    // Update page subtitle
+    document.getElementById('timetableInfo').textContent = 
+        `${timetableData.request_name} - ${timetableData.department_codes}`;
+    
+    // Update info cards
+    document.getElementById('qualityScore').textContent = 
+        timetableData.quality_score ? timetableData.quality_score.toFixed(1) : 'N/A';
+    document.getElementById('conflictsCount').textContent = timetableData.conflicts_count || 0;
+    document.getElementById('timetableStatus').textContent = 
+        timetableData.status ? timetableData.status.toUpperCase() : 'UNKNOWN';
+    document.getElementById('generatedDate').textContent = 
+        timetableData.created_at ? new Date(timetableData.created_at).toLocaleDateString() : 'N/A';
+    
+    // Show action buttons based on status
+    if (timetableData.status === 'draft') {
+        document.getElementById('editBtn').style.display = 'inline-flex';
+        document.getElementById('approvalBtn').style.display = 'inline-flex';
+    }
+    
+    document.getElementById('timetableInfoCard').style.display = 'block';
+}
+
+function setupDepartmentTabs() {
+    const departments = Object.keys(timetableData.timetable_data);
+    const tabsNav = document.getElementById('tabsNav');
+    
+    if (departments.length === 0) {
+        showError('No timetable data found');
+        return;
+    }
+    
+    // Create tabs
+    tabsNav.innerHTML = departments.map(dept => `
+        <button class="tab-btn" onclick="switchDepartment('${dept}')" data-dept="${dept}">
+            ${dept}
+        </button>
+    `).join('');
+    
+    // Show tabs if multiple departments
+    if (departments.length > 1) {
+        document.getElementById('departmentTabs').style.display = 'block';
+    }
+    
+    // Switch to first department
+    switchDepartment(departments[0]);
+}
+
+function switchDepartment(department) {
+    currentDepartment = department;
+    
+    // Update active tab
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.dept === department);
+    });
+    
+    // Update title
+    document.getElementById('currentDepartmentTitle').textContent = `${department} Timetable`;
+    
+    // Render timetable
+    renderTimetable(department);
+    
+    // Show timetable display
+    document.getElementById('timetableDisplay').style.display = 'block';
+}
+
+function renderTimetable(department) {
+    const deptData = timetableData.timetable_data[department];
+    const container = document.getElementById('timetableContent');
+    
+    if (!deptData || Object.keys(deptData).length === 0) {
+        container.innerHTML = '<div class="text-center text-muted">No timetable data for this department</div>';
+        return;
+    }
+    
+    // Get all sections for this department
+    const sections = Object.keys(deptData);
+    
+    // Render each section's timetable
+    container.innerHTML = sections.map(section => {
+        const sectionData = deptData[section];
+        return renderSectionTimetable(section, sectionData);
+    }).join('');
+}
+
+function renderSectionTimetable(section, sectionData) {
+    const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+    const periods = ['Period1', 'Period2', 'Break', 'Period3', 'Period4', 'Period5'];
+    
+    let html = `
+        <div class="section-timetable mb-4">
+            <h4 class="section-title mb-3">${section}</h4>
+            <div class="timetable-grid">
+                <div class="timetable-header">Day / Period</div>
+    `;
+    
+    // Header row with periods
+    periods.forEach(period => {
+        html += `<div class="timetable-header">${period}</div>`;
+    });
+    
+    // Data rows
+    days.forEach(day => {
+        html += `<div class="timetable-time">${day}</div>`;
+        
+        periods.forEach(period => {
+            const classInfo = sectionData[day] && sectionData[day][period];
+            const isBreak = period === 'Break';
+            
+            if (isBreak) {
+                html += `<div class="timetable-cell break">BREAK</div>`;
+            } else if (classInfo && classInfo !== 'FREE') {
+                html += `
+                    <div class="timetable-cell has-class">
+                        <div class="class-info">
+                            <div class="course-code">${classInfo}</div>
+                        </div>
+                    </div>
+                `;
+            } else {
+                html += `<div class="timetable-cell">FREE</div>`;
+            }
+        });
+    });
+    
+    html += `</div></div>`;
+    return html;
+}
+
+function showLoading() {
+    document.getElementById('loadingState').style.display = 'block';
+    document.getElementById('errorState').style.display = 'none';
+    document.getElementById('timetableInfoCard').style.display = 'none';
+    document.getElementById('departmentTabs').style.display = 'none';
+    document.getElementById('timetableDisplay').style.display = 'none';
+}
+
+function hideLoading() {
+    document.getElementById('loadingState').style.display = 'none';
+}
+
+function showError(message) {
+    document.getElementById('loadingState').style.display = 'none';
+    document.getElementById('errorState').style.display = 'block';
+    document.getElementById('errorMessage').textContent = message;
+}
+
+function goBack() {
+    window.history.back();
+}
+
+function editTimetable() {
+    window.location.href = `/admin/timetables/${timetableId}/edit`;
+}
+
+async function submitForApproval() {
+    STACS.confirm('Submit this timetable for approval?', async () => {
+        try {
+            const response = await STACS.api(`/api/admin/timetables/${timetableId}/submit-approval`, {
+                method: 'POST',
+                data: {
+                    submitted_by: 'admin',
+                    submitted_to: 'HOD',
+                    comments: 'Timetable ready for review'
+                }
+            });
+            
+            if (response.success) {
+                STACS.showToast('Timetable submitted for approval successfully', 'success');
+                // Reload to update status
+                loadTimetable();
+            }
+        } catch (error) {
+            console.error('Error submitting for approval:', error);
+            STACS.showToast('Error submitting for approval', 'error');
+        }
+    });
+}
+
+function exportTimetable() {
+    // Implementation for exporting timetable
+    STACS.showToast('Export functionality coming soon', 'info');
+}
+</script>
+{% endblock %}

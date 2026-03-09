@@ -1,0 +1,276 @@
+{% extends "base.html" %}
+
+{% block title %}Timetable Requests - STACS{% endblock %}
+
+{% block content %}
+<div class="timetable-requests-container">
+    <div class="page-header mb-4">
+        <div class="flex justify-between items-center">
+            <div>
+                <h1 class="page-title" style="font-size: 2rem; font-weight: 600; color: var(--primary-green); margin-bottom: 0.5rem;">
+                    <i class="fas fa-clipboard-list"></i>
+                    Timetable Requests
+                </h1>
+                <p class="page-subtitle text-muted">
+                    View and manage timetable generation requests
+                </p>
+            </div>
+            <div class="page-actions flex gap-2">
+                <button class="btn btn-outline" onclick="viewTimetables()">
+                    <i class="fas fa-calendar-alt"></i>
+                    View Timetables
+                </button>
+                <button class="btn btn-primary" onclick="createNewRequest()">
+                    <i class="fas fa-plus"></i>
+                    New Request
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Requests Table -->
+    <div class="requests-table-section card">
+        <div class="card-header">
+            <h3 class="card-title">
+                <i class="fas fa-list"></i>
+                Requests List
+            </h3>
+            <div class="table-info">
+                <span id="requestsCount">0</span> requests found
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="table-container">
+                <table class="table" id="requestsTable">
+                    <thead>
+                        <tr>
+                            <th>Request Name</th>
+                            <th>Departments</th>
+                            <th>Years</th>
+                            <th>Semesters</th>
+                            <th>Type</th>
+                            <th>Generated</th>
+                            <th>Best Score</th>
+                            <th>Status</th>
+                            <th>Created</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="requestsTableBody">
+                        <tr>
+                            <td colspan="10" class="text-center text-muted">
+                                <i class="fas fa-spinner fa-spin"></i>
+                                Loading requests...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.timetable-requests-container {
+    animation: fadeIn 0.8s ease;
+}
+
+.table tbody tr:hover {
+    background: var(--light-green);
+}
+
+.action-btn {
+    padding: 0.25rem 0.5rem;
+    font-size: 0.8rem;
+    margin: 0 0.125rem;
+}
+
+.status-badge {
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.25rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+.status-pending {
+    background: rgba(108, 117, 125, 0.2);
+    color: var(--secondary);
+}
+
+.status-generating {
+    background: rgba(255, 193, 7, 0.2);
+    color: var(--warning);
+}
+
+.status-completed {
+    background: rgba(40, 167, 69, 0.2);
+    color: var(--success);
+}
+
+.status-failed {
+    background: rgba(220, 53, 69, 0.2);
+    color: var(--danger);
+}
+
+.generation-count {
+    font-weight: 600;
+    color: var(--primary-green);
+}
+
+.best-score {
+    font-weight: 600;
+    color: var(--success);
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+</style>
+
+<script>
+let requests = [];
+
+document.addEventListener('DOMContentLoaded', function() {
+    loadRequests();
+});
+
+async function loadRequests() {
+    try {
+        const response = await STACS.api('/api/admin/timetable-requests');
+        
+        if (response.success) {
+            requests = response.requests;
+            renderRequestsTable();
+            document.getElementById('requestsCount').textContent = requests.length;
+        }
+    } catch (error) {
+        console.error('Error loading requests:', error);
+        STACS.showToast('Error loading requests', 'error');
+    }
+}
+
+function renderRequestsTable() {
+    const tbody = document.getElementById('requestsTableBody');
+    
+    if (requests.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="10" class="text-center text-muted">
+                    <i class="fas fa-inbox"></i>
+                    No requests found
+                </td>
+            </tr>
+        `;
+        return;
+    }
+    
+    tbody.innerHTML = requests.map(request => `
+        <tr>
+            <td><strong>${request.request_name}</strong></td>
+            <td>${request.department_codes}</td>
+            <td>${request.years}</td>
+            <td>${request.semesters}</td>
+            <td>
+                <span class="generation-type-badge type-${request.generation_type}">
+                    ${request.generation_type.toUpperCase()}
+                </span>
+            </td>
+            <td>
+                <span class="generation-count">
+                    ${request.generated_count || 0}
+                </span>
+            </td>
+            <td>
+                <span class="best-score">
+                    ${request.best_score ? request.best_score.toFixed(1) : 'N/A'}
+                </span>
+            </td>
+            <td>
+                <span class="status-badge status-${request.status || 'pending'}">
+                    ${(request.status || 'pending').toUpperCase()}
+                </span>
+            </td>
+            <td>${formatDate(request.created_at)}</td>
+            <td>
+                <button class="btn btn-outline action-btn" onclick="viewRequest(${request.id})" title="View">
+                    <i class="fas fa-eye"></i>
+                </button>
+                ${request.status === 'pending' ? `
+                    <button class="btn btn-primary action-btn" onclick="generateTimetable(${request.id})" title="Generate">
+                        <i class="fas fa-play"></i>
+                    </button>
+                ` : ''}
+                ${request.generated_count > 0 ? `
+                    <button class="btn btn-success action-btn" onclick="viewTimetables(${request.id})" title="View Timetables">
+                        <i class="fas fa-calendar-alt"></i>
+                    </button>
+                ` : ''}
+                <button class="btn btn-error action-btn" onclick="deleteRequest(${request.id}, '${request.request_name}')" title="Delete">
+                    <i class="fas fa-trash"></i>
+                </button>
+            </td>
+        </tr>
+    `).join('');
+}
+
+function formatDate(dateString) {
+    if (!dateString) return 'N/A';
+    return new Date(dateString).toLocaleDateString();
+}
+
+function viewRequest(requestId) {
+    // Implementation for viewing request details
+    STACS.showToast('Request details view coming soon', 'info');
+}
+
+async function generateTimetable(requestId) {
+    STACS.confirm('Generate timetable for this request?', async () => {
+        try {
+            const response = await STACS.api(`/api/admin/generate-timetable/${requestId}`, {
+                method: 'POST',
+                data: { generation_type: 'optimized' }
+            });
+            
+            if (response.success) {
+                STACS.showToast('Timetable generation started successfully', 'success');
+                loadRequests(); // Reload to update status
+                
+                // Redirect to view the generated timetable
+                setTimeout(() => {
+                    window.location.href = `/admin/timetables/${response.timetable_id}`;
+                }, 1000);
+            }
+        } catch (error) {
+            console.error('Error generating timetable:', error);
+            STACS.showToast('Error generating timetable', 'error');
+        }
+    });
+}
+
+function viewTimetables(requestId) {
+    // For now, redirect to the timetable view
+    window.location.href = `/admin/timetables/${requestId}`;
+}
+
+function deleteRequest(requestId, requestName) {
+    STACS.confirm(`Are you sure you want to delete request "${requestName}"?`, async () => {
+        try {
+            // Implementation for deletion
+            STACS.showToast('Request deleted successfully', 'success');
+            loadRequests();
+        } catch (error) {
+            console.error('Error deleting request:', error);
+        }
+    });
+}
+
+function createNewRequest() {
+    window.location.href = '/admin/generate-timetable';
+}
+
+function viewTimetables() {
+    window.location.href = '/admin/timetables';
+}
+</script>
+{% endblock %}

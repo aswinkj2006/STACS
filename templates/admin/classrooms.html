@@ -1,0 +1,615 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Classrooms - STACS{% endblock %}
+
+{% block content %}
+<div class="classrooms-container">
+    <div class="page-header mb-4">
+        <div class="flex justify-between items-center">
+            <div>
+                <h1 class="page-title" style="font-size: 2rem; font-weight: 600; color: var(--primary-green); margin-bottom: 0.5rem;">
+                    <i class="fas fa-door-open"></i>
+                    Manage Classrooms
+                </h1>
+                <p class="page-subtitle text-muted">
+                    Add, edit, and manage classroom information
+                </p>
+            </div>
+            <div class="page-actions flex gap-2">
+                <button class="btn btn-outline" onclick="bulkImportModal()">
+                    <i class="fas fa-upload"></i>
+                    Bulk Import
+                </button>
+                <button class="btn btn-primary" onclick="showAddClassroomModal()">
+                    <i class="fas fa-plus"></i>
+                    Add Classroom
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="filters-section card mb-4">
+        <div class="card-body">
+            <div class="grid grid-3 gap-2">
+                <div class="form-group">
+                    <label class="form-label">Type</label>
+                    <select id="typeFilter" class="form-control" onchange="loadClassrooms()">
+                        <option value="">All Types</option>
+                        <option value="theory">Theory</option>
+                        <option value="practical">Practical</option>
+                        <option value="lab">Lab</option>
+                        <option value="seminar">Seminar</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Status</label>
+                    <select id="statusFilter" class="form-control" onchange="loadClassrooms()">
+                        <option value="">All Status</option>
+                        <option value="available">Available</option>
+                        <option value="occupied">Occupied</option>
+                        <option value="maintenance">Maintenance</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Search</label>
+                    <input type="text" id="searchInput" class="form-control" placeholder="Search classrooms..." onkeyup="loadClassrooms()">
+                </div>
+            </div>
+            
+            <div class="filter-actions mt-3">
+                <button class="btn btn-secondary" onclick="clearFilters()">
+                    <i class="fas fa-times"></i>
+                    Clear Filters
+                </button>
+                <button class="btn btn-warning" onclick="deleteAllClassrooms()">
+                    <i class="fas fa-trash"></i>
+                    Delete All
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Classrooms Table -->
+    <div class="classrooms-table-section card">
+        <div class="card-header">
+            <h3 class="card-title">
+                <i class="fas fa-list"></i>
+                Classrooms List
+            </h3>
+            <div class="table-info">
+                <span id="classroomsCount">0</span> classrooms found
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="table-container">
+                <table class="table" id="classroomsTable">
+                    <thead>
+                        <tr>
+                            <th>Number</th>
+                            <th>Type</th>
+                            <th>Status</th>
+                            <th>Assigned Department</th>
+                            <th>Assigned Course</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="classroomsTableBody">
+                        <tr>
+                            <td colspan="6" class="text-center text-muted">
+                                <i class="fas fa-spinner fa-spin"></i>
+                                Loading classrooms...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add/Edit Classroom Modal -->
+<div id="classroomModal" class="modal" style="display: none;">
+    <div class="modal-content card" style="max-width: 600px; width: 90%;">
+        <div class="modal-header flex justify-between items-center mb-3">
+            <h3 class="modal-title" id="classroomModalTitle">Add Classroom</h3>
+            <button onclick="closeClassroomModal()" class="btn btn-outline" style="padding: 0.5rem;">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="modal-body">
+            <form id="classroomForm">
+                <input type="hidden" id="classroomId" name="id">
+                
+                <div class="grid grid-2 gap-2">
+                    <div class="form-group">
+                        <label for="classroomNumber" class="form-label">Classroom Number *</label>
+                        <input type="text" id="classroomNumber" name="number" class="form-control" required placeholder="e.g., T101, L201">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="classroomType" class="form-label">Type *</label>
+                        <select id="classroomType" name="classroom_type" class="form-control" required>
+                            <option value="">Select Type</option>
+                            <option value="theory">Theory</option>
+                            <option value="practical">Practical</option>
+                            <option value="lab">Lab</option>
+                            <option value="seminar">Seminar</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="status" class="form-label">Status</label>
+                    <select id="status" name="status" class="form-control">
+                        <option value="available">Available</option>
+                        <option value="occupied">Occupied</option>
+                        <option value="maintenance">Maintenance</option>
+                    </select>
+                </div>
+                
+                <div class="grid grid-2 gap-2">
+                    <div class="form-group">
+                        <label for="assignedDepartment" class="form-label">Assigned Department</label>
+                        <input type="text" id="assignedDepartment" name="assigned_department" class="form-control" placeholder="e.g., CS, ECE">
+                        <small class="text-muted">Optional - leave blank if not assigned</small>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="assignedCourse" class="form-label">Assigned Course</label>
+                        <input type="text" id="assignedCourse" name="assigned_course" class="form-control" placeholder="e.g., CS101">
+                        <small class="text-muted">Optional - leave blank if not assigned</small>
+                    </div>
+                </div>
+                
+                <div class="form-actions mt-4 flex gap-2 justify-center">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i>
+                        Save Classroom
+                    </button>
+                    <button type="button" class="btn btn-secondary" onclick="closeClassroomModal()">
+                        <i class="fas fa-times"></i>
+                        Cancel
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Bulk Import Modal -->
+<div id="bulkImportModal" class="modal" style="display: none;">
+    <div class="modal-content card" style="max-width: 500px; width: 90%;">
+        <div class="modal-header flex justify-between items-center mb-3">
+            <h3 class="modal-title">Bulk Import Classrooms</h3>
+            <button onclick="closeBulkImportModal()" class="btn btn-outline" style="padding: 0.5rem;">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="modal-body">
+            <div class="import-steps">
+                <div class="step mb-3">
+                    <h4>Step 1: Download Template</h4>
+                    <button class="btn btn-outline" onclick="downloadTemplate()">
+                        <i class="fas fa-download"></i>
+                        Download Excel Template
+                    </button>
+                </div>
+                
+                <div class="step mb-3">
+                    <h4>Step 2: Fill Data and Upload</h4>
+                    <input type="file" id="importFile" accept=".xlsx,.xls,.csv" style="display: none;" onchange="handleFileUpload(this)">
+                    <button class="btn btn-primary" onclick="document.getElementById('importFile').click()">
+                        <i class="fas fa-upload"></i>
+                        Upload File
+                    </button>
+                </div>
+                
+                <div id="importPreview" style="display: none;">
+                    <h4>Preview Data:</h4>
+                    <div id="previewTable" style="max-height: 300px; overflow-y: auto;"></div>
+                    <div class="import-actions mt-3 flex gap-2">
+                        <button class="btn btn-success" onclick="confirmImport()">
+                            <i class="fas fa-check"></i>
+                            Confirm Import
+                        </button>
+                        <button class="btn btn-secondary" onclick="cancelImport()">
+                            <i class="fas fa-times"></i>
+                            Cancel
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.classrooms-container {
+    animation: fadeIn 0.8s ease;
+}
+
+.modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(5px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+}
+
+.modal-content {
+    animation: slideUp 0.3s ease;
+    max-height: 90vh;
+    overflow-y: auto;
+}
+
+.table tbody tr:hover {
+    background: var(--light-green);
+}
+
+.action-btn {
+    padding: 0.25rem 0.5rem;
+    font-size: 0.8rem;
+    margin: 0 0.125rem;
+}
+
+.classroom-type-badge {
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.25rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+.classroom-type-theory {
+    background: var(--light-green);
+    color: var(--primary-green);
+}
+
+.classroom-type-practical {
+    background: rgba(255, 193, 7, 0.2);
+    color: var(--warning);
+}
+
+.classroom-type-lab {
+    background: rgba(220, 53, 69, 0.2);
+    color: var(--danger);
+}
+
+.classroom-type-seminar {
+    background: rgba(23, 162, 184, 0.2);
+    color: var(--info);
+}
+
+.status-badge {
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.25rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+.status-available {
+    background: rgba(40, 167, 69, 0.2);
+    color: var(--success);
+}
+
+.status-occupied {
+    background: rgba(255, 193, 7, 0.2);
+    color: var(--warning);
+}
+
+.status-maintenance {
+    background: rgba(220, 53, 69, 0.2);
+    color: var(--danger);
+}
+</style>
+
+<script>
+let classrooms = [];
+let editingClassroomId = null;
+
+document.addEventListener('DOMContentLoaded', function() {
+    loadClassrooms();
+    
+    // Setup form submission
+    document.getElementById('classroomForm').addEventListener('submit', handleClassroomSubmit);
+});
+
+async function loadClassrooms() {
+    try {
+        const type = document.getElementById('typeFilter').value;
+        const status = document.getElementById('statusFilter').value;
+        const search = document.getElementById('searchInput').value;
+        
+        const params = new URLSearchParams();
+        if (type) params.append('type', type);
+        if (status) params.append('status', status);
+        if (search) params.append('search', search);
+        
+        const response = await STACS.api(`/api/admin/classrooms?${params.toString()}`);
+        
+        if (response.success) {
+            classrooms = response.classrooms;
+            renderClassroomsTable();
+            document.getElementById('classroomsCount').textContent = classrooms.length;
+        }
+    } catch (error) {
+        console.error('Error loading classrooms:', error);
+        STACS.showToast('Error loading classrooms', 'error');
+    }
+}
+
+function renderClassroomsTable() {
+    const tbody = document.getElementById('classroomsTableBody');
+    
+    if (classrooms.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="6" class="text-center text-muted">
+                    <i class="fas fa-inbox"></i>
+                    No classrooms found
+                </td>
+            </tr>
+        `;
+        return;
+    }
+    
+    tbody.innerHTML = classrooms.map(classroom => `
+        <tr>
+            <td><strong>${classroom.number}</strong></td>
+            <td>
+                <span class="classroom-type-badge classroom-type-${classroom.classroom_type}">
+                    ${classroom.classroom_type.charAt(0).toUpperCase() + classroom.classroom_type.slice(1)}
+                </span>
+            </td>
+            <td>
+                <span class="status-badge status-${classroom.status}">
+                    ${classroom.status.charAt(0).toUpperCase() + classroom.status.slice(1)}
+                </span>
+            </td>
+            <td>${classroom.assigned_department || '-'}</td>
+            <td>${classroom.assigned_course || '-'}</td>
+            <td>
+                <button class="btn btn-outline action-btn" onclick="editClassroom(${classroom.id})" title="Edit">
+                    <i class="fas fa-edit"></i>
+                </button>
+                <button class="btn btn-error action-btn" onclick="deleteClassroom(${classroom.id}, '${classroom.number}')" title="Delete">
+                    <i class="fas fa-trash"></i>
+                </button>
+            </td>
+        </tr>
+    `).join('');
+}
+
+function showAddClassroomModal() {
+    editingClassroomId = null;
+    document.getElementById('classroomModalTitle').textContent = 'Add Classroom';
+    document.getElementById('classroomForm').reset();
+    document.getElementById('classroomId').value = '';
+    document.getElementById('status').value = 'available'; // Default status
+    document.getElementById('classroomModal').style.display = 'flex';
+}
+
+function editClassroom(classroomId) {
+    const classroom = classrooms.find(c => c.id === classroomId);
+    if (!classroom) return;
+    
+    editingClassroomId = classroomId;
+    document.getElementById('classroomModalTitle').textContent = 'Edit Classroom';
+    
+    // Fill form with classroom data
+    document.getElementById('classroomId').value = classroom.id;
+    document.getElementById('classroomNumber').value = classroom.number;
+    document.getElementById('classroomType').value = classroom.classroom_type;
+    document.getElementById('status').value = classroom.status;
+    document.getElementById('assignedDepartment').value = classroom.assigned_department || '';
+    document.getElementById('assignedCourse').value = classroom.assigned_course || '';
+    
+    document.getElementById('classroomModal').style.display = 'flex';
+}
+
+function closeClassroomModal() {
+    document.getElementById('classroomModal').style.display = 'none';
+    editingClassroomId = null;
+}
+
+async function handleClassroomSubmit(e) {
+    e.preventDefault();
+    
+    const formData = FormUtils.serialize(e.target);
+    
+    try {
+        let response;
+        if (editingClassroomId) {
+            response = await STACS.api(`/api/admin/classrooms/${editingClassroomId}`, {
+                method: 'PUT',
+                data: formData
+            });
+        } else {
+            response = await STACS.api('/api/admin/classrooms', {
+                method: 'POST',
+                data: formData
+            });
+        }
+        
+        if (response.success) {
+            STACS.showToast(response.message, 'success');
+            closeClassroomModal();
+            loadClassrooms();
+        }
+    } catch (error) {
+        console.error('Error saving classroom:', error);
+    }
+}
+
+async function deleteClassroom(classroomId, classroomNumber) {
+    STACS.confirm(`Are you sure you want to delete classroom "${classroomNumber}"?`, async () => {
+        try {
+            const response = await STACS.api(`/api/admin/classrooms/${classroomId}`, {
+                method: 'DELETE'
+            });
+            
+            if (response.success) {
+                STACS.showToast(response.message, 'success');
+                loadClassrooms();
+            }
+        } catch (error) {
+            console.error('Error deleting classroom:', error);
+        }
+    });
+}
+
+function clearFilters() {
+    document.getElementById('typeFilter').value = '';
+    document.getElementById('statusFilter').value = '';
+    document.getElementById('searchInput').value = '';
+    loadClassrooms();
+}
+
+async function deleteAllClassrooms() {
+    STACS.confirm('Are you sure you want to delete ALL classrooms? This action cannot be undone.', async () => {
+        try {
+            const response = await STACS.api('/api/admin/clear-classrooms', {
+                method: 'POST'
+            });
+            
+            if (response.success) {
+                STACS.showToast('All classrooms deleted successfully', 'success');
+                loadClassrooms();
+            }
+        } catch (error) {
+            console.error('Error deleting all classrooms:', error);
+        }
+    });
+}
+
+// Bulk import functions
+function bulkImportModal() {
+    document.getElementById('bulkImportModal').style.display = 'flex';
+}
+
+function closeBulkImportModal() {
+    document.getElementById('bulkImportModal').style.display = 'none';
+    document.getElementById('importPreview').style.display = 'none';
+}
+
+async function downloadTemplate() {
+    try {
+        const response = await fetch('/api/admin/download-template/classrooms');
+        const blob = await response.blob();
+        
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'classrooms_template.xlsx';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.URL.revokeObjectURL(url);
+        
+        STACS.showToast('Template downloaded successfully', 'success');
+    } catch (error) {
+        STACS.showToast('Error downloading template', 'error');
+    }
+}
+
+async function handleFileUpload(input) {
+    const file = input.files[0];
+    if (!file) return;
+    
+    try {
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('type', 'classrooms');
+        
+        const response = await fetch('/api/admin/preview-import', {
+            method: 'POST',
+            body: formData
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            showImportPreview(result.data);
+        } else {
+            STACS.showToast(result.error || 'Error processing file', 'error');
+        }
+    } catch (error) {
+        STACS.showToast('Error uploading file', 'error');
+    }
+}
+
+function showImportPreview(data) {
+    const previewDiv = document.getElementById('importPreview');
+    const previewTable = document.getElementById('previewTable');
+    
+    let tableHTML = '<table class="table"><thead><tr>';
+    
+    if (data.length > 0) {
+        Object.keys(data[0]).forEach(key => {
+            tableHTML += `<th>${key}</th>`;
+        });
+        tableHTML += '</tr></thead><tbody>';
+        
+        data.slice(0, 5).forEach(row => {
+            tableHTML += '<tr>';
+            Object.values(row).forEach(value => {
+                tableHTML += `<td>${value}</td>`;
+            });
+            tableHTML += '</tr>';
+        });
+        
+        tableHTML += '</tbody></table>';
+        
+        if (data.length > 5) {
+            tableHTML += `<p class="text-muted">Showing 5 of ${data.length} rows</p>`;
+        }
+    }
+    
+    previewTable.innerHTML = tableHTML;
+    previewDiv.style.display = 'block';
+}
+
+async function confirmImport() {
+    const file = document.getElementById('importFile').files[0];
+    
+    try {
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('type', 'classrooms');
+        
+        const response = await fetch('/api/admin/import-data', {
+            method: 'POST',
+            body: formData
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            STACS.showToast(result.message, 'success');
+            if (result.errors && result.errors.length > 0) {
+                console.warn('Import errors:', result.errors);
+            }
+            closeBulkImportModal();
+            loadClassrooms();
+        } else {
+            STACS.showToast(result.error || 'Error importing classrooms', 'error');
+        }
+    } catch (error) {
+        STACS.showToast('Error importing classrooms', 'error');
+    }
+}
+
+function cancelImport() {
+    document.getElementById('importPreview').style.display = 'none';
+    document.getElementById('importFile').value = '';
+}
+</script>
+{% endblock %}

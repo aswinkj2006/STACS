@@ -1,0 +1,822 @@
+{% extends "base.html" %}
+
+{% block title %}Review Timetables - HOD Dashboard{% endblock %}
+
+{% block content %}
+<div class="review-timetables-container">
+    <!-- Header -->
+    <div class="page-header mb-4">
+        <div class="flex justify-between items-center">
+            <div>
+                <h1 class="page-title" style="font-size: 2rem; font-weight: 600; color: var(--primary-green); margin-bottom: 0.5rem;">
+                    <i class="fas fa-clipboard-check"></i>
+                    Review Timetables
+                </h1>
+                <p class="page-subtitle text-muted">
+                    Review, approve, or request changes to submitted timetables
+                </p>
+            </div>
+            <div class="page-actions flex gap-2">
+                <button class="btn btn-outline" onclick="refreshTimetables()">
+                    <i class="fas fa-sync-alt"></i>
+                    Refresh
+                </button>
+                <button class="btn btn-secondary" onclick="window.location.href='/hod/dashboard'">
+                    <i class="fas fa-arrow-left"></i>
+                    Back to Dashboard
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filter Tabs -->
+    <div class="filter-tabs mb-4">
+        <div class="tabs-nav">
+            <button class="tab-btn active" data-filter="pending" onclick="filterTimetables('pending')">
+                <i class="fas fa-clock"></i>
+                Pending Review
+                <span class="tab-badge" id="pendingCount">0</span>
+            </button>
+            <button class="tab-btn" data-filter="approved" onclick="filterTimetables('approved')">
+                <i class="fas fa-check-circle"></i>
+                Approved
+                <span class="tab-badge" id="approvedCount">0</span>
+            </button>
+            <button class="tab-btn" data-filter="rejected" onclick="filterTimetables('rejected')">
+                <i class="fas fa-times-circle"></i>
+                Needs Revision
+                <span class="tab-badge" id="rejectedCount">0</span>
+            </button>
+            <button class="tab-btn" data-filter="all" onclick="filterTimetables('all')">
+                <i class="fas fa-list"></i>
+                All Timetables
+            </button>
+        </div>
+    </div>
+
+    <!-- Timetables List -->
+    <div class="timetables-list" id="timetablesList">
+        <div class="loading-placeholder text-center">
+            <i class="fas fa-spinner fa-spin" style="font-size: 2rem; color: var(--primary-green);"></i>
+            <p class="mt-2">Loading timetables...</p>
+        </div>
+    </div>
+
+    <!-- Timetable Review Modal -->
+    <div class="modal fade" id="reviewModal" tabindex="-1">
+        <div class="modal-dialog modal-xl">
+            <div class="modal-content" style="background: var(--card-bg); border: 1px solid rgba(255, 255, 255, 0.1);">
+                <div class="modal-header">
+                    <h5 class="modal-title">
+                        <i class="fas fa-calendar-alt"></i>
+                        Review Timetable - <span id="modalTimetableTitle"></span>
+                    </h5>
+                    <button type="button" class="btn-close" onclick="closeReviewModal()"></button>
+                </div>
+                <div class="modal-body">
+                    <!-- Timetable Info -->
+                    <div class="timetable-info mb-4">
+                        <div class="grid grid-4 gap-3">
+                            <div class="info-item">
+                                <label class="info-label">Department(s):</label>
+                                <div class="info-value" id="modalDepartments"></div>
+                            </div>
+                            <div class="info-item">
+                                <label class="info-label">Year/Semester:</label>
+                                <div class="info-value" id="modalYearSem"></div>
+                            </div>
+                            <div class="info-item">
+                                <label class="info-label">Quality Score:</label>
+                                <div class="info-value" id="modalQualityScore"></div>
+                            </div>
+                            <div class="info-item">
+                                <label class="info-label">Conflicts:</label>
+                                <div class="info-value" id="modalConflicts"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Timetable Display -->
+                    <div class="timetable-display" id="modalTimetableDisplay">
+                        <!-- Timetable will be rendered here -->
+                    </div>
+
+                    <!-- Comments Section -->
+                    <div class="comments-section mt-4">
+                        <label class="form-label">Comments/Feedback:</label>
+                        <textarea 
+                            id="reviewComments" 
+                            class="form-control" 
+                            rows="3" 
+                            placeholder="Add your comments or feedback here..."
+                        ></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-secondary" onclick="closeReviewModal()">
+                        Cancel
+                    </button>
+                    <button type="button" class="btn btn-warning" onclick="requestRevision()">
+                        <i class="fas fa-edit"></i>
+                        Request Revision
+                    </button>
+                    <button type="button" class="btn btn-success" onclick="approveTimetable()">
+                        <i class="fas fa-check"></i>
+                        Approve
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.review-timetables-container {
+    animation: fadeIn 0.8s ease;
+}
+
+.filter-tabs {
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 0.5rem;
+    padding: 0.5rem;
+}
+
+.tabs-nav {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.tab-btn {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1.5rem;
+    border: none;
+    background: transparent;
+    color: var(--text-muted);
+    border-radius: 0.375rem;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    font-weight: 500;
+}
+
+.tab-btn:hover {
+    background: rgba(255, 255, 255, 0.1);
+    color: var(--text-primary);
+}
+
+.tab-btn.active {
+    background: var(--primary-green);
+    color: white;
+}
+
+.tab-badge {
+    background: rgba(255, 255, 255, 0.2);
+    color: white;
+    padding: 0.25rem 0.5rem;
+    border-radius: 1rem;
+    font-size: 0.75rem;
+    font-weight: 600;
+    min-width: 20px;
+    text-align: center;
+}
+
+.tab-btn.active .tab-badge {
+    background: rgba(255, 255, 255, 0.3);
+}
+
+.timetables-list {
+    display: grid;
+    gap: 1rem;
+}
+
+.timetable-card {
+    background: rgba(255, 255, 255, 0.05);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    border-radius: 0.75rem;
+    padding: 1.5rem;
+    transition: all 0.3s ease;
+    cursor: pointer;
+}
+
+.timetable-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+    border-color: var(--primary-green);
+}
+
+.timetable-header {
+    display: flex;
+    justify-content: between;
+    align-items: flex-start;
+    margin-bottom: 1rem;
+}
+
+.timetable-title {
+    font-size: 1.2rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 0.5rem;
+}
+
+.timetable-meta {
+    color: var(--text-muted);
+    font-size: 0.9rem;
+}
+
+.timetable-status {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    font-size: 0.9rem;
+    font-weight: 500;
+}
+
+.status-pending {
+    color: var(--warning);
+}
+
+.status-approved {
+    color: var(--success);
+}
+
+.status-rejected {
+    color: var(--danger);
+}
+
+.timetable-stats {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1rem;
+    margin-bottom: 1rem;
+}
+
+.stat-item {
+    text-align: center;
+    padding: 0.75rem;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 0.375rem;
+}
+
+.stat-value {
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: var(--text-primary);
+    margin-bottom: 0.25rem;
+}
+
+.stat-label {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.timetable-actions {
+    display: flex;
+    gap: 0.5rem;
+    justify-content: flex-end;
+}
+
+.info-item {
+    background: rgba(255, 255, 255, 0.05);
+    padding: 0.75rem;
+    border-radius: 0.375rem;
+}
+
+.info-label {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    margin-bottom: 0.25rem;
+    display: block;
+}
+
+.info-value {
+    font-weight: 600;
+    color: var(--text-primary);
+}
+
+.timetable-grid {
+    display: grid;
+    grid-template-columns: 100px repeat(6, 1fr);
+    gap: 1px;
+    background: rgba(255, 255, 255, 0.1);
+    border-radius: 0.5rem;
+    overflow: hidden;
+    margin-bottom: 1rem;
+}
+
+.timetable-header-cell {
+    background: var(--primary-green);
+    color: white;
+    padding: 0.75rem;
+    font-weight: 600;
+    text-align: center;
+    font-size: 0.9rem;
+}
+
+.timetable-time-cell {
+    background: rgba(255, 255, 255, 0.05);
+    padding: 0.75rem;
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 0.85rem;
+}
+
+.timetable-class-cell {
+    background: rgba(255, 255, 255, 0.02);
+    padding: 0.5rem;
+    min-height: 80px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    font-size: 0.8rem;
+    line-height: 1.2;
+}
+
+.timetable-class-cell.has-class {
+    background: rgba(40, 167, 69, 0.15);
+    border: 1px solid rgba(40, 167, 69, 0.3);
+}
+
+.timetable-class-cell.break {
+    background: linear-gradient(135deg, rgba(255, 193, 7, 0.2), rgba(255, 165, 0, 0.2));
+    color: var(--warning);
+    font-weight: 600;
+}
+
+.class-info {
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+}
+
+.course-code {
+    font-weight: 600;
+    color: var(--primary-green);
+    font-size: 0.75rem;
+}
+
+.course-name {
+    font-size: 0.65rem;
+    color: var(--text-primary);
+    font-weight: 500;
+}
+
+.teacher-name {
+    font-size: 0.6rem;
+    color: var(--text-muted);
+    font-style: italic;
+}
+
+.classroom-number {
+    font-size: 0.6rem;
+    color: var(--info);
+    font-weight: 500;
+}
+
+.comments-section {
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 0.5rem;
+    padding: 1rem;
+}
+
+.loading-placeholder {
+    padding: 3rem;
+    color: var(--text-muted);
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+</style>
+
+<script>
+let currentTimetables = [];
+let currentFilter = 'pending';
+let selectedTimetable = null;
+
+document.addEventListener('DOMContentLoaded', function() {
+    loadTimetables();
+});
+
+async function loadTimetables() {
+    try {
+        const response = await fetch('/api/hod/timetables');
+        const data = await response.json();
+        
+        if (data.success) {
+            currentTimetables = data.timetables || [];
+            updateTimetableCounts();
+            renderTimetables();
+            
+            // Show department-specific information
+            if (data.hod_department) {
+                const pageSubtitle = document.querySelector('.page-subtitle');
+                pageSubtitle.textContent = `Review and approve timetables for ${data.hod_department} department`;
+                
+                if (data.total_filtered !== undefined) {
+                    showToast(`Loaded ${data.total_filtered} timetables for ${data.hod_department} department`, 'success');
+                }
+            }
+        } else {
+            showError('Failed to load timetables');
+        }
+    } catch (error) {
+        console.error('Error loading timetables:', error);
+        showError('Error loading timetables');
+    }
+}
+
+function updateTimetableCounts() {
+    const pending = currentTimetables.filter(t => t.status === 'pending').length;
+    const approved = currentTimetables.filter(t => t.status === 'approved').length;
+    const rejected = currentTimetables.filter(t => t.status === 'rejected').length;
+    
+    document.getElementById('pendingCount').textContent = pending;
+    document.getElementById('approvedCount').textContent = approved;
+    document.getElementById('rejectedCount').textContent = rejected;
+}
+
+function filterTimetables(filter) {
+    currentFilter = filter;
+    
+    // Update active tab
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+        btn.classList.toggle('active', btn.dataset.filter === filter);
+    });
+    
+    renderTimetables();
+}
+
+function renderTimetables() {
+    const container = document.getElementById('timetablesList');
+    
+    let filteredTimetables = currentTimetables;
+    if (currentFilter !== 'all') {
+        filteredTimetables = currentTimetables.filter(t => t.status === currentFilter);
+    }
+    
+    if (filteredTimetables.length === 0) {
+        container.innerHTML = `
+            <div class="text-center" style="padding: 3rem;">
+                <i class="fas fa-inbox" style="font-size: 3rem; color: var(--text-muted); margin-bottom: 1rem;"></i>
+                <h3 style="color: var(--text-muted); margin-bottom: 0.5rem;">No Timetables Found</h3>
+                <p style="color: var(--text-light);">No timetables match the current filter.</p>
+            </div>
+        `;
+        return;
+    }
+    
+    container.innerHTML = filteredTimetables.map(timetable => `
+        <div class="timetable-card" onclick="openReviewModal(${timetable.id})">
+            <div class="timetable-header">
+                <div>
+                    <div class="timetable-title">${timetable.title || 'Timetable'}</div>
+                    <div class="timetable-meta">
+                        ${timetable.departments.join(', ')} • Year ${timetable.year} Semester ${timetable.semester}
+                    </div>
+                </div>
+                <div class="timetable-status status-${timetable.status}">
+                    <i class="fas fa-${getStatusIcon(timetable.status)}"></i>
+                    ${timetable.status.charAt(0).toUpperCase() + timetable.status.slice(1)}
+                </div>
+            </div>
+            
+            <div class="timetable-stats">
+                <div class="stat-item">
+                    <div class="stat-value">${timetable.quality_score?.toFixed(1) || 'N/A'}%</div>
+                    <div class="stat-label">Quality</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">${timetable.conflicts_count || 0}</div>
+                    <div class="stat-label">Conflicts</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">${timetable.sections_count || 0}</div>
+                    <div class="stat-label">Sections</div>
+                </div>
+                <div class="stat-item">
+                    <div class="stat-value">${formatDate(timetable.submitted_at)}</div>
+                    <div class="stat-label">Submitted</div>
+                </div>
+            </div>
+            
+            <div class="timetable-actions">
+                <button class="btn btn-sm btn-primary" onclick="event.stopPropagation(); openReviewModal(${timetable.id})">
+                    <i class="fas fa-eye"></i>
+                    Review
+                </button>
+                ${timetable.status === 'pending' ? `
+                    <button class="btn btn-sm btn-success" onclick="event.stopPropagation(); quickApprove(${timetable.id})">
+                        <i class="fas fa-check"></i>
+                        Quick Approve
+                    </button>
+                ` : ''}
+            </div>
+        </div>
+    `).join('');
+}
+
+function getStatusIcon(status) {
+    switch (status) {
+        case 'pending': return 'clock';
+        case 'approved': return 'check-circle';
+        case 'rejected': return 'times-circle';
+        default: return 'question-circle';
+    }
+}
+
+function formatDate(dateString) {
+    if (!dateString) return 'N/A';
+    const date = new Date(dateString);
+    return date.toLocaleDateString();
+}
+
+async function openReviewModal(timetableId) {
+    selectedTimetable = currentTimetables.find(t => t.id === timetableId);
+    if (!selectedTimetable) return;
+    
+    // Update modal content
+    document.getElementById('modalTimetableTitle').textContent = selectedTimetable.title || 'Timetable';
+    document.getElementById('modalDepartments').textContent = selectedTimetable.departments.join(', ');
+    document.getElementById('modalYearSem').textContent = `Year ${selectedTimetable.year} Semester ${selectedTimetable.semester}`;
+    document.getElementById('modalQualityScore').textContent = `${selectedTimetable.quality_score?.toFixed(1) || 'N/A'}%`;
+    document.getElementById('modalConflicts').textContent = selectedTimetable.conflicts_count || 0;
+    
+    // Render timetable
+    renderModalTimetable(selectedTimetable.timetable_data);
+    
+    // Show modal
+    showModal('reviewModal');
+}
+
+function renderModalTimetable(timetableData) {
+    const container = document.getElementById('modalTimetableDisplay');
+    
+    if (!timetableData) {
+        container.innerHTML = '<div class="text-center text-muted">No timetable data available</div>';
+        return;
+    }
+    
+    // For now, show first department's first section as example
+    const firstDept = Object.keys(timetableData)[0];
+    const firstSection = Object.keys(timetableData[firstDept])[0];
+    const schedule = timetableData[firstDept][firstSection];
+    
+    const days = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday'];
+    const periods = ['Period1', 'Period2', 'Snacks', 'Period3', 'Lunch', 'Period4', 'Period5', 'Period6'];
+    
+    let html = `
+        <h6 class="mb-3">Sample: ${firstSection}</h6>
+        <div class="timetable-grid">
+            <div class="timetable-header-cell">Day / Period</div>
+    `;
+    
+    // Header row
+    periods.forEach(period => {
+        html += `<div class="timetable-header-cell">${period}</div>`;
+    });
+    
+    // Data rows
+    days.forEach(day => {
+        html += `<div class="timetable-time-cell">${day}</div>`;
+        
+        periods.forEach(period => {
+            const classInfo = schedule[day] && schedule[day][period];
+            const isBreak = period === 'Lunch' || period === 'Snacks' || (classInfo && classInfo.type === 'break');
+            
+            if (isBreak) {
+                const breakText = classInfo && classInfo.display ? classInfo.display : 
+                                 (period === 'Lunch' ? 'LUNCH BREAK' : 'SNACKS BREAK');
+                html += `<div class="timetable-class-cell break">${breakText}</div>`;
+            } else {
+                const hasClass = classInfo && classInfo.type === 'class';
+                
+                if (hasClass) {
+                    html += `
+                        <div class="timetable-class-cell has-class">
+                            <div class="class-info">
+                                <div class="course-code">${classInfo.course_id || 'N/A'}</div>
+                                <div class="course-name">${classInfo.course_name || ''}</div>
+                                <div class="teacher-name">${classInfo.teacher || ''}</div>
+                                <div class="classroom-number">${classInfo.classroom || ''}</div>
+                            </div>
+                        </div>
+                    `;
+                } else {
+                    html += `<div class="timetable-class-cell">FREE</div>`;
+                }
+            }
+        });
+    });
+    
+    html += '</div>';
+    container.innerHTML = html;
+}
+
+async function approveTimetable() {
+    if (!selectedTimetable) return;
+    
+    const comments = document.getElementById('reviewComments').value;
+    
+    try {
+        const response = await fetch(`/api/hod/timetables/${selectedTimetable.id}/approve`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                comments: comments
+            })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            showToast('Timetable approved successfully!', 'success');
+            closeReviewModal();
+            loadTimetables();
+        } else {
+            showToast(data.message || 'Failed to approve timetable', 'error');
+        }
+    } catch (error) {
+        console.error('Error approving timetable:', error);
+        showToast('Error approving timetable', 'error');
+    }
+}
+
+async function requestRevision() {
+    if (!selectedTimetable) return;
+    
+    const comments = document.getElementById('reviewComments').value;
+    
+    if (!comments.trim()) {
+        showToast('Please provide feedback for revision', 'warning');
+        return;
+    }
+    
+    try {
+        const response = await fetch(`/api/hod/timetables/${selectedTimetable.id}/reject`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                comments: comments
+            })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            showToast('Revision requested successfully!', 'success');
+            closeReviewModal();
+            loadTimetables();
+        } else {
+            showToast(data.message || 'Failed to request revision', 'error');
+        }
+    } catch (error) {
+        console.error('Error requesting revision:', error);
+        showToast('Error requesting revision', 'error');
+    }
+}
+
+async function quickApprove(timetableId) {
+    if (!confirm('Are you sure you want to approve this timetable?')) return;
+    
+    try {
+        const response = await fetch(`/api/hod/timetables/${timetableId}/approve`, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+            },
+            body: JSON.stringify({
+                comments: 'Quick approval'
+            })
+        });
+        
+        const data = await response.json();
+        
+        if (data.success) {
+            showToast('Timetable approved successfully!', 'success');
+            loadTimetables();
+        } else {
+            showToast(data.message || 'Failed to approve timetable', 'error');
+        }
+    } catch (error) {
+        console.error('Error approving timetable:', error);
+        showToast('Error approving timetable', 'error');
+    }
+}
+
+function refreshTimetables() {
+    showToast('Refreshing timetables...', 'info');
+    loadTimetables();
+}
+
+function closeReviewModal() {
+    hideModal('reviewModal');
+    document.getElementById('reviewComments').value = '';
+    selectedTimetable = null;
+}
+
+// Modal helper functions
+function showModal(modalId) {
+    const modal = document.getElementById(modalId);
+    modal.style.display = 'block';
+    modal.classList.add('show');
+    document.body.classList.add('modal-open');
+    
+    // Add backdrop
+    const backdrop = document.createElement('div');
+    backdrop.className = 'modal-backdrop fade show';
+    backdrop.id = 'customBackdrop';
+    document.body.appendChild(backdrop);
+    
+    // Close on backdrop click
+    backdrop.onclick = () => closeReviewModal();
+}
+
+function hideModal(modalId) {
+    const modal = document.getElementById(modalId);
+    const backdrop = document.getElementById('customBackdrop');
+    
+    if (modal) {
+        modal.style.display = 'none';
+        modal.classList.remove('show');
+    }
+    
+    if (backdrop) {
+        backdrop.remove();
+    }
+    
+    document.body.classList.remove('modal-open');
+}
+
+function showToast(message, type = 'info') {
+    const toast = document.createElement('div');
+    toast.className = `toast toast-${type}`;
+    toast.style.cssText = `
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        background: ${type === 'success' ? '#28a745' : type === 'error' ? '#dc3545' : type === 'warning' ? '#ffc107' : '#17a2b8'};
+        color: ${type === 'warning' ? '#000' : '#fff'};
+        padding: 12px 20px;
+        border-radius: 6px;
+        z-index: 10000;
+        font-size: 14px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        animation: slideIn 0.3s ease;
+    `;
+    toast.textContent = message;
+    
+    document.body.appendChild(toast);
+    
+    setTimeout(() => {
+        toast.style.animation = 'slideOut 0.3s ease';
+        setTimeout(() => {
+            if (document.body.contains(toast)) {
+                document.body.removeChild(toast);
+            }
+        }, 300);
+    }, 3000);
+}
+
+function showError(message) {
+    const container = document.getElementById('timetablesList');
+    container.innerHTML = `
+        <div class="text-center" style="padding: 3rem;">
+            <i class="fas fa-exclamation-triangle" style="font-size: 3rem; color: var(--danger); margin-bottom: 1rem;"></i>
+            <h3 style="color: var(--danger); margin-bottom: 0.5rem;">Error</h3>
+            <p style="color: var(--text-muted);">${message}</p>
+            <button class="btn btn-primary mt-2" onclick="loadTimetables()">
+                <i class="fas fa-retry"></i>
+                Try Again
+            </button>
+        </div>
+    `;
+}
+
+// Add CSS animations
+const style = document.createElement('style');
+style.textContent = `
+    @keyframes slideIn {
+        from { transform: translateX(100%); opacity: 0; }
+        to { transform: translateX(0); opacity: 1; }
+    }
+    @keyframes slideOut {
+        from { transform: translateX(0); opacity: 1; }
+        to { transform: translateX(100%); opacity: 0; }
+    }
+`;
+document.head.appendChild(style);
+</script>
+{% endblock %}

@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{% block title %}STACS - Smart Timetable and Classroom Scheduler{% endblock %}</title>
+    
+    <!-- CSS -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+    <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.cdnfonts.com/css/product-sans" rel="stylesheet">
+    {% block extra_css %}{% endblock %}
+</head>
+<body>
+    <!-- Background Animation -->
+    <div class="background-animation">
+        <div class="floating-shape shape-1"></div>
+        <div class="floating-shape shape-2"></div>
+        <div class="floating-shape shape-3"></div>
+        <div class="floating-shape shape-4"></div>
+    </div>
+
+    <!-- Navigation -->
+    {% if session.user_id %}
+    <nav class="navbar glass-effect">
+        <div class="nav-container">
+            <div class="nav-brand">
+                <i class="fas fa-calendar-alt"></i>
+                <span>STACS</span>
+            </div>
+            
+            <div class="nav-menu">
+                {% if session.role == 'admin' %}
+                <a href="{{ url_for('admin_dashboard') }}" class="nav-link">
+                    <i class="fas fa-tachometer-alt"></i> Dashboard
+                </a>
+                <div class="nav-dropdown">
+                    <a href="#" class="nav-link dropdown-toggle">
+                        <i class="fas fa-database"></i> Add Data 
+                    </a>
+                    <div class="dropdown-menu glass-effect">
+                        <a href="{{ url_for('admin_courses') }}">Courses</a>
+                        <a href="{{ url_for('admin_teachers') }}">Teachers</a>
+                        <a href="{{ url_for('admin_departments') }}">Departments</a>
+                        <a href="{{ url_for('admin_classrooms') }}">Classrooms</a>
+                        <a href="{{ url_for('admin_general_data') }}">General Data</a>
+                    </div>
+                </div>
+                <a href="{{ url_for('admin_generate_timetable') }}" class="nav-link">
+                    <i class="fas fa-calendar-plus"></i> Generate Timetable
+                </a>
+                {% else %}
+                <a href="{{ url_for('hod_dashboard') }}" class="nav-link">
+                    <i class="fas fa-tachometer-alt"></i> Dashboard
+                </a>
+                <a href="{{ url_for('hod_approve_timetable') }}" class="nav-link">
+                    <i class="fas fa-check-circle"></i> Approve Timetables
+                </a>
+                <a href="{{ url_for('hod_master_timetable') }}" class="nav-link">
+                    <i class="fas fa-table"></i> Master Timetable
+                </a>
+                <div class="nav-dropdown">
+                    <a href="#" class="nav-link dropdown-toggle">
+                        <i class="fas fa-tools"></i> Tools
+                    </a>
+                    <div class="dropdown-menu glass-effect">
+                        <a href="{{ url_for('hod_teacher_availability') }}">Teacher Availability</a>
+                        <a href="{{ url_for('hod_classroom_availability') }}">Classroom Availability</a>
+                        <a href="{{ url_for('hod_substitution') }}">Substitution</a>
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+            
+            <div class="nav-user">
+                <div class="user-info">
+                    <i class="fas fa-user-circle"></i>
+                    <span>{{ session.username }}</span>
+                </div>
+                <a href="{{ url_for('logout') }}" class="btn btn-outline">
+                    <i class="fas fa-sign-out-alt"></i> Logout
+                </a>
+            </div>
+        </div>
+    </nav>
+    {% endif %}
+
+    <!-- Main Content -->
+    <main class="main-content">
+        {% block content %}{% endblock %}
+    </main>
+
+    <!-- Toast Notifications -->
+    <div id="toast-container" class="toast-container"></div>
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="loading-overlay">
+        <div class="loading-spinner">
+            <div class="spinner"></div>
+            <p>Processing...</p>
+        </div>
+    </div>
+
+    <!-- JavaScript -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/axios/1.5.0/axios.min.js"></script>
+    <script src="{{ url_for('static', filename='js/main.js') }}"></script>
+    {% block extra_js %}{% endblock %}
+</body>
+</html>

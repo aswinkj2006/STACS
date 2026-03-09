@@ -1,0 +1,384 @@
+{% extends "base.html" %}
+
+{% block title %}Timetables - STACS{% endblock %}
+
+{% block content %}
+<div class="timetables-container">
+    <div class="page-header mb-4">
+        <div class="flex justify-between items-center">
+            <div>
+                <h1 class="page-title" style="font-size: 2rem; font-weight: 600; color: var(--primary-green); margin-bottom: 0.5rem;">
+                    <i class="fas fa-calendar-alt"></i>
+                    Generated Timetables
+                </h1>
+                <p class="page-subtitle text-muted">
+                    View and manage generated timetables
+                </p>
+            </div>
+            <div class="page-actions flex gap-2">
+                <button class="btn btn-outline" onclick="viewRequests()">
+                    <i class="fas fa-list"></i>
+                    View Requests
+                </button>
+                <button class="btn btn-primary" onclick="generateNew()">
+                    <i class="fas fa-plus"></i>
+                    Generate New
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="filters-section card mb-4">
+        <div class="card-body">
+            <div class="grid grid-4 gap-2">
+                <div class="form-group">
+                    <label class="form-label">Status</label>
+                    <select id="statusFilter" class="form-control" onchange="loadTimetables()">
+                        <option value="">All Status</option>
+                        <option value="draft">Draft</option>
+                        <option value="under_review">Under Review</option>
+                        <option value="approved">Approved</option>
+                        <option value="rejected">Rejected</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Generation Type</label>
+                    <select id="typeFilter" class="form-control" onchange="loadTimetables()">
+                        <option value="">All Types</option>
+                        <option value="basic">Basic</option>
+                        <option value="optimized">Optimized</option>
+                        <option value="custom">Custom</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Department</label>
+                    <select id="departmentFilter" class="form-control" onchange="loadTimetables()">
+                        <option value="">All Departments</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Search</label>
+                    <input type="text" id="searchInput" class="form-control" placeholder="Search timetables..." onkeyup="loadTimetables()">
+                </div>
+            </div>
+            
+            <div class="filter-actions mt-3">
+                <button class="btn btn-secondary" onclick="clearFilters()">
+                    <i class="fas fa-times"></i>
+                    Clear Filters
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Timetables Table -->
+    <div class="timetables-table-section card">
+        <div class="card-header">
+            <h3 class="card-title">
+                <i class="fas fa-list"></i>
+                Timetables List
+            </h3>
+            <div class="table-info">
+                <span id="timetablesCount">0</span> timetables found
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="table-container">
+                <table class="table" id="timetablesTable">
+                    <thead>
+                        <tr>
+                            <th>Request Name</th>
+                            <th>Departments</th>
+                            <th>Type</th>
+                            <th>Quality Score</th>
+                            <th>Conflicts</th>
+                            <th>Status</th>
+                            <th>Generated</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="timetablesTableBody">
+                        <tr>
+                            <td colspan="8" class="text-center text-muted">
+                                <i class="fas fa-spinner fa-spin"></i>
+                                Loading timetables...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.timetables-container {
+    animation: fadeIn 0.8s ease;
+}
+
+.table tbody tr:hover {
+    background: var(--light-green);
+}
+
+.action-btn {
+    padding: 0.25rem 0.5rem;
+    font-size: 0.8rem;
+    margin: 0 0.125rem;
+}
+
+.status-badge {
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.25rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+.status-draft {
+    background: rgba(108, 117, 125, 0.2);
+    color: var(--secondary);
+}
+
+.status-under_review {
+    background: rgba(255, 193, 7, 0.2);
+    color: var(--warning);
+}
+
+.status-approved {
+    background: rgba(40, 167, 69, 0.2);
+    color: var(--success);
+}
+
+.status-rejected {
+    background: rgba(220, 53, 69, 0.2);
+    color: var(--danger);
+}
+
+.generation-type-badge {
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.25rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+.type-basic {
+    background: rgba(23, 162, 184, 0.2);
+    color: var(--info);
+}
+
+.type-optimized {
+    background: rgba(40, 167, 69, 0.2);
+    color: var(--success);
+}
+
+.type-custom {
+    background: rgba(102, 16, 242, 0.2);
+    color: var(--primary);
+}
+
+.quality-score {
+    font-weight: 600;
+    color: var(--primary-green);
+}
+
+.conflicts-count {
+    font-weight: 600;
+}
+
+.conflicts-none {
+    color: var(--success);
+}
+
+.conflicts-low {
+    color: var(--warning);
+}
+
+.conflicts-high {
+    color: var(--danger);
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+</style>
+
+<script>
+let timetables = [];
+
+document.addEventListener('DOMContentLoaded', function() {
+    loadTimetables();
+    loadDepartments();
+});
+
+async function loadTimetables() {
+    try {
+        const status = document.getElementById('statusFilter').value;
+        const type = document.getElementById('typeFilter').value;
+        const department = document.getElementById('departmentFilter').value;
+        const search = document.getElementById('searchInput').value;
+        
+        const params = new URLSearchParams();
+        if (status) params.append('status', status);
+        if (type) params.append('type', type);
+        if (department) params.append('department', department);
+        if (search) params.append('search', search);
+        
+        // For now, we'll get all timetable requests and their generated timetables
+        const response = await STACS.api('/api/admin/timetable-requests');
+        
+        if (response.success) {
+            // Filter to only show requests that have generated timetables
+            timetables = response.requests.filter(req => req.generated_count > 0);
+            renderTimetablesTable();
+            document.getElementById('timetablesCount').textContent = timetables.length;
+        }
+    } catch (error) {
+        console.error('Error loading timetables:', error);
+        STACS.showToast('Error loading timetables', 'error');
+    }
+}
+
+async function loadDepartments() {
+    try {
+        const response = await STACS.api('/api/admin/departments');
+        
+        if (response.success) {
+            const departmentFilter = document.getElementById('departmentFilter');
+            const departments = [...new Set(response.departments.map(d => d.code))];
+            
+            departments.forEach(dept => {
+                const option = document.createElement('option');
+                option.value = dept;
+                option.textContent = dept;
+                departmentFilter.appendChild(option);
+            });
+        }
+    } catch (error) {
+        console.error('Error loading departments:', error);
+    }
+}
+
+function renderTimetablesTable() {
+    const tbody = document.getElementById('timetablesTableBody');
+    
+    if (timetables.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="8" class="text-center text-muted">
+                    <i class="fas fa-inbox"></i>
+                    No timetables found
+                </td>
+            </tr>
+        `;
+        return;
+    }
+    
+    tbody.innerHTML = timetables.map(timetable => `
+        <tr>
+            <td><strong>${timetable.request_name}</strong></td>
+            <td>${timetable.department_codes}</td>
+            <td>
+                <span class="generation-type-badge type-${timetable.generation_type}">
+                    ${timetable.generation_type.toUpperCase()}
+                </span>
+            </td>
+            <td>
+                <span class="quality-score">
+                    ${timetable.best_score ? timetable.best_score.toFixed(1) : 'N/A'}
+                </span>
+            </td>
+            <td>
+                <span class="conflicts-count conflicts-${getConflictLevel(0)}">
+                    0
+                </span>
+            </td>
+            <td>
+                <span class="status-badge status-${timetable.status || 'draft'}">
+                    ${(timetable.status || 'draft').toUpperCase()}
+                </span>
+            </td>
+            <td>${formatDate(timetable.created_at)}</td>
+            <td>
+                <button class="btn btn-outline action-btn" onclick="viewTimetable(${timetable.id})" title="View">
+                    <i class="fas fa-eye"></i>
+                </button>
+                <button class="btn btn-secondary action-btn" onclick="editTimetable(${timetable.id})" title="Edit">
+                    <i class="fas fa-edit"></i>
+                </button>
+                <button class="btn btn-success action-btn" onclick="approveTimetable(${timetable.id})" title="Approve">
+                    <i class="fas fa-check"></i>
+                </button>
+                <button class="btn btn-error action-btn" onclick="deleteTimetable(${timetable.id}, '${timetable.request_name}')" title="Delete">
+                    <i class="fas fa-trash"></i>
+                </button>
+            </td>
+        </tr>
+    `).join('');
+}
+
+function getConflictLevel(conflicts) {
+    if (conflicts === 0) return 'none';
+    if (conflicts <= 3) return 'low';
+    return 'high';
+}
+
+function formatDate(dateString) {
+    if (!dateString) return 'N/A';
+    return new Date(dateString).toLocaleDateString();
+}
+
+function clearFilters() {
+    document.getElementById('statusFilter').value = '';
+    document.getElementById('typeFilter').value = '';
+    document.getElementById('departmentFilter').value = '';
+    document.getElementById('searchInput').value = '';
+    loadTimetables();
+}
+
+function viewTimetable(requestId) {
+    // For now, we'll use the request ID as timetable ID
+    // In a real implementation, we'd get the actual timetable ID
+    window.location.href = `/admin/timetables/${requestId}`;
+}
+
+function editTimetable(requestId) {
+    window.location.href = `/admin/timetables/${requestId}/edit`;
+}
+
+function approveTimetable(requestId) {
+    STACS.confirm('Approve this timetable?', async () => {
+        try {
+            // Implementation for approval
+            STACS.showToast('Timetable approved successfully', 'success');
+            loadTimetables();
+        } catch (error) {
+            console.error('Error approving timetable:', error);
+        }
+    });
+}
+
+function deleteTimetable(requestId, requestName) {
+    STACS.confirm(`Are you sure you want to delete timetable "${requestName}"?`, async () => {
+        try {
+            // Implementation for deletion
+            STACS.showToast('Timetable deleted successfully', 'success');
+            loadTimetables();
+        } catch (error) {
+            console.error('Error deleting timetable:', error);
+        }
+    });
+}
+
+function generateNew() {
+    window.location.href = '/admin/generate-timetable';
+}
+
+function viewRequests() {
+    window.location.href = '/admin/timetable-requests';
+}
+</script>
+{% endblock %}

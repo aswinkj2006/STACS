@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+
+{% block title %}STACS - Smart Timetable and Classroom Scheduler{% endblock %}
+
+{% block content %}
+<div class="hero-section text-center">
+    <div class="hero-content card" style="max-width: 800px; margin: 4rem auto;">
+        <div class="hero-header mb-4">
+            <div class="hero-logo mb-3">
+                <i class="fas fa-calendar-alt" style="font-size: 4rem; color: var(--primary-green);"></i>
+            </div>
+            <h1 class="hero-title" style="font-size: 3rem; font-weight: 700; color: var(--primary-green); margin-bottom: 1rem;">
+                STACS
+            </h1>
+            <h2 class="hero-subtitle" style="font-size: 1.5rem; color: var(--text-light); margin-bottom: 2rem;">
+                Smart Timetable and Classroom Scheduler
+            </h2>
+            <p class="hero-description" style="font-size: 1.1rem; color: var(--text-dark); line-height: 1.6;">
+                Revolutionizing higher education scheduling with intelligent automation, 
+                constraint satisfaction algorithms, and modern glassmorphism design.
+            </p>
+        </div>
+        
+        <div class="hero-features grid grid-2 mb-4">
+            <div class="feature-card card">
+                <div class="feature-icon mb-2">
+                    <i class="fas fa-robot" style="font-size: 2rem; color: var(--accent-green);"></i>
+                </div>
+                <h3 class="feature-title">AI-Powered Scheduling</h3>
+                <p class="feature-description text-muted">
+                    Advanced constraint satisfaction algorithms ensure optimal timetable generation 
+                    with zero clashes and maximum efficiency.
+                </p>
+            </div>
+            
+            <div class="feature-card card">
+                <div class="feature-icon mb-2">
+                    <i class="fas fa-users" style="font-size: 2rem; color: var(--accent-green);"></i>
+                </div>
+                <h3 class="feature-title">Multi-Role Workflow</h3>
+                <p class="feature-description text-muted">
+                    Separate workflows for Administrators and HODs with approval systems, 
+                    real-time editing, and comprehensive management tools.
+                </p>
+            </div>
+            
+            <div class="feature-card card">
+                <div class="feature-icon mb-2">
+                    <i class="fas fa-edit" style="font-size: 2rem; color: var(--accent-green);"></i>
+                </div>
+                <h3 class="feature-title">Real-Time Editing</h3>
+                <p class="feature-description text-muted">
+                    Drag-and-drop interface with instant clash detection, 
+                    double-click to remove, and click to add new classes.
+                </p>
+            </div>
+            
+            <div class="feature-card card">
+                <div class="feature-icon mb-2">
+                    <i class="fas fa-chart-line" style="font-size: 2rem; color: var(--accent-green);"></i>
+                </div>
+                <h3 class="feature-title">Smart Analytics</h3>
+                <p class="feature-description text-muted">
+                    Teacher availability tracking, classroom utilization, 
+                    substitution management, and comprehensive reporting.
+                </p>
+            </div>
+        </div>
+        
+        <div class="hero-actions">
+            <a href="{{ url_for('login') }}" class="btn btn-primary" style="font-size: 1.1rem; padding: 1rem 2rem;">
+                <i class="fas fa-sign-in-alt"></i>
+                Get Started
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="info-section mt-4">
+    <div class="grid grid-3 gap-3">
+        <div class="info-card card text-center">
+            <div class="info-icon mb-3">
+                <i class="fas fa-graduation-cap" style="font-size: 3rem; color: var(--primary-green);"></i>
+            </div>
+            <h3 class="info-title mb-2">For Higher Education</h3>
+            <p class="info-description text-muted">
+                Designed specifically for colleges and universities with complex scheduling requirements, 
+                multidisciplinary curricula, and NEP 2020 compliance.
+            </p>
+        </div>
+        
+        <div class="info-card card text-center">
+            <div class="info-icon mb-3">
+                <i class="fas fa-cogs" style="font-size: 3rem; color: var(--secondary-green);"></i>
+            </div>
+            <h3 class="info-title mb-2">Constraint Management</h3>
+            <p class="info-description text-muted">
+                Handles hard constraints (teacher/classroom clashes) and soft constraints 
+                (theory in morning, practical in afternoon) with intelligent optimization.
+            </p>
+        </div>
+        
+        <div class="info-card card text-center">
+            <div class="info-icon mb-3">
+                <i class="fas fa-mobile-alt" style="font-size: 3rem; color: var(--accent-green);"></i>
+            </div>
+            <h3 class="info-title mb-2">Modern Interface</h3>
+            <p class="info-description text-muted">
+                Beautiful glassmorphism design with responsive layout, 
+                smooth animations, and intuitive user experience across all devices.
+            </p>
+        </div>
+    </div>
+</div>
+
+<div class="workflow-section mt-4">
+    <div class="card">
+        <div class="card-header">
+            <h2 class="card-title">
+                <i class="fas fa-sitemap"></i>
+                How STACS Works
+            </h2>
+        </div>
+        <div class="card-body">
+            <div class="workflow-steps grid grid-2 gap-3">
+                <div class="workflow-step">
+                    <div class="step-header flex items-center gap-2 mb-2">
+                        <div class="step-number" style="background: var(--primary-green); color: white; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold;">1</div>
+                        <h3 class="step-title">Admin Workflow</h3>
+                    </div>
+                    <ul class="step-list" style="list-style: none; padding-left: 0;">
+                        <li class="mb-1"><i class="fas fa-check text-success"></i> Input course, teacher, and classroom data</li>
+                        <li class="mb-1"><i class="fas fa-check text-success"></i> Configure departments and sections</li>
+                        <li class="mb-1"><i class="fas fa-check text-success"></i> Set working days and time slots</li>
+                        <li class="mb-1"><i class="fas fa-check text-success"></i> Generate multiple timetable variants</li>
+                        <li class="mb-1"><i class="fas fa-check text-success"></i> Send for HOD approval</li>
+                    </ul>
+                </div>
+                
+                <div class="workflow-step">
+                    <div class="step-header flex items-center gap-2 mb-2">
+                        <div class="step-number" style="background: var(--secondary-green); color: white; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: bold;">2</div>
+                        <h3 class="step-title">HOD Workflow</h3>
+                    </div>
+                    <ul class="step-list" style="list-style: none; padding-left: 0;">
+                        <li class="mb-1"><i class="fas fa-check text-success"></i> Review and edit timetables</li>
+                        <li class="mb-1"><i class="fas fa-check text-success"></i> Check for inter-department clashes</li>
+                        <li class="mb-1"><i class="fas fa-check text-success"></i> Approve or reject with comments</li>
+                        <li class="mb-1"><i class="fas fa-check text-success"></i> Manage teacher/classroom availability</li>
+                        <li class="mb-1"><i class="fas fa-check text-success"></i> Handle substitutions and changes</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.hero-section {
+    animation: slideUp 0.8s ease;
+}
+
+.feature-card {
+    transition: all 0.3s ease;
+}
+
+.feature-card:hover {
+    transform: translateY(-10px);
+}
+
+.info-card {
+    transition: all 0.3s ease;
+}
+
+.info-card:hover {
+    transform: translateY(-5px);
+}
+
+.step-list li {
+    padding: 0.25rem 0;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+</style>
+{% endblock %}

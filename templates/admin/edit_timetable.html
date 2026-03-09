@@ -1,0 +1,310 @@
+{% extends "base.html" %}
+
+{% block title %}Edit Timetable - STACS{% endblock %}
+
+{% block content %}
+<div class="edit-timetable-container">
+    <div class="page-header mb-4">
+        <div class="flex justify-between items-center">
+            <div>
+                <h1 class="page-title" style="font-size: 2rem; font-weight: 600; color: var(--primary-green); margin-bottom: 0.5rem;">
+                    <i class="fas fa-edit"></i>
+                    Edit Timetable
+                </h1>
+                <p class="page-subtitle text-muted" id="timetableInfo">
+                    Loading timetable information...
+                </p>
+            </div>
+            <div class="page-actions flex gap-2">
+                <button class="btn btn-outline" onclick="goBack()">
+                    <i class="fas fa-arrow-left"></i>
+                    Back
+                </button>
+                <button class="btn btn-secondary" onclick="viewTimetable()">
+                    <i class="fas fa-eye"></i>
+                    View Only
+                </button>
+                <button class="btn btn-success" onclick="saveTimetable()" id="saveBtn" style="display: none;">
+                    <i class="fas fa-save"></i>
+                    Save Changes
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Instructions -->
+    <div class="edit-instructions card mb-4">
+        <div class="card-body">
+            <h4 class="mb-3">
+                <i class="fas fa-info-circle"></i>
+                Editing Instructions
+            </h4>
+            <div class="grid grid-2 gap-3">
+                <div class="instruction-item">
+                    <strong>Move Classes:</strong> Drag and drop classes between time slots
+                </div>
+                <div class="instruction-item">
+                    <strong>Remove Classes:</strong> Double-click on a class to remove it
+                </div>
+                <div class="instruction-item">
+                    <strong>Add Classes:</strong> Click on empty slots to add new classes
+                </div>
+                <div class="instruction-item">
+                    <strong>Swap Classes:</strong> Hold Ctrl and click two classes to swap them
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit History -->
+    <div class="edit-history card mb-4" id="editHistory" style="display: none;">
+        <div class="card-header">
+            <h3 class="card-title">
+                <i class="fas fa-history"></i>
+                Edit History
+            </h3>
+        </div>
+        <div class="card-body">
+            <div id="historyContent">
+                <!-- Edit history will be loaded here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Timetable Editor -->
+    <div class="timetable-editor card" id="timetableEditor" style="display: none;">
+        <div class="card-header">
+            <h3 class="card-title">
+                <i class="fas fa-table"></i>
+                <span id="currentDepartmentTitle">Timetable Editor</span>
+            </h3>
+            <div class="editor-controls">
+                <button class="btn btn-outline btn-sm" onclick="undoEdit()" id="undoBtn" disabled>
+                    <i class="fas fa-undo"></i>
+                    Undo
+                </button>
+                <button class="btn btn-outline btn-sm" onclick="redoEdit()" id="redoBtn" disabled>
+                    <i class="fas fa-redo"></i>
+                    Redo
+                </button>
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="timetable-container">
+                <div id="editorContent">
+                    <!-- Editable timetable will be rendered here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Loading State -->
+    <div class="loading-state card" id="loadingState">
+        <div class="card-body text-center">
+            <i class="fas fa-spinner fa-spin fa-2x mb-3"></i>
+            <p>Loading timetable for editing...</p>
+        </div>
+    </div>
+</div>
+
+<style>
+.edit-timetable-container {
+    animation: fadeIn 0.8s ease;
+}
+
+.instruction-item {
+    padding: 0.75rem;
+    background: rgba(255, 255, 255, 0.05);
+    border-radius: 0.375rem;
+    border-left: 3px solid var(--primary-green);
+}
+
+.editor-controls {
+    display: flex;
+    gap: 0.5rem;
+}
+
+.timetable-cell.editable {
+    cursor: pointer;
+    border: 2px dashed transparent;
+    transition: all 0.2s ease;
+}
+
+.timetable-cell.editable:hover {
+    border-color: var(--primary-green);
+    background: rgba(40, 167, 69, 0.1);
+}
+
+.timetable-cell.selected {
+    border-color: var(--warning);
+    background: rgba(255, 193, 7, 0.2);
+}
+
+.timetable-cell.dragging {
+    opacity: 0.5;
+    transform: scale(0.95);
+}
+
+.timetable-cell.drop-target {
+    border-color: var(--success);
+    background: rgba(40, 167, 69, 0.2);
+}
+
+.edit-history-item {
+    padding: 0.75rem;
+    border-left: 3px solid var(--info);
+    margin-bottom: 0.5rem;
+    background: rgba(255, 255, 255, 0.02);
+    border-radius: 0.25rem;
+}
+
+.edit-timestamp {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+</style>
+
+<script>
+const timetableId = {{ timetable_id }};
+let timetableData = null;
+let editHistory = [];
+let currentEditIndex = -1;
+let hasUnsavedChanges = false;
+
+document.addEventListener('DOMContentLoaded', function() {
+    loadTimetableForEditing();
+});
+
+async function loadTimetableForEditing() {
+    try {
+        showLoading();
+        
+        const response = await STACS.api(`/api/admin/timetables/${timetableId}`);
+        
+        if (response.success) {
+            timetableData = response.timetable;
+            displayTimetableInfo();
+            loadEditHistory();
+            setupEditor();
+            hideLoading();
+        } else {
+            STACS.showToast('Failed to load timetable: ' + response.error, 'error');
+        }
+    } catch (error) {
+        console.error('Error loading timetable:', error);
+        STACS.showToast('Error loading timetable', 'error');
+    }
+}
+
+function displayTimetableInfo() {
+    document.getElementById('timetableInfo').textContent = 
+        `Editing: ${timetableData.request_name} - ${timetableData.department_codes}`;
+}
+
+function loadEditHistory() {
+    if (timetableData.edits && timetableData.edits.length > 0) {
+        document.getElementById('editHistory').style.display = 'block';
+        
+        const historyContent = document.getElementById('historyContent');
+        historyContent.innerHTML = timetableData.edits.map(edit => `
+            <div class="edit-history-item">
+                <div><strong>${edit.edit_type.toUpperCase()}</strong> - ${edit.reason || 'No reason provided'}</div>
+                <div class="edit-timestamp">
+                    ${edit.edited_by} on ${new Date(edit.edited_at).toLocaleString()}
+                </div>
+            </div>
+        `).join('');
+    }
+}
+
+function setupEditor() {
+    // For now, show a simplified editor
+    document.getElementById('timetableEditor').style.display = 'block';
+    document.getElementById('saveBtn').style.display = 'inline-flex';
+    
+    const editorContent = document.getElementById('editorContent');
+    editorContent.innerHTML = `
+        <div class="editor-placeholder">
+            <div class="text-center">
+                <i class="fas fa-tools fa-3x mb-3 text-muted"></i>
+                <h4>Timetable Editor</h4>
+                <p class="text-muted">Advanced timetable editing functionality is being implemented.</p>
+                <p class="text-muted">You can currently view the timetable data structure:</p>
+                <pre class="mt-3" style="background: rgba(0,0,0,0.2); padding: 1rem; border-radius: 0.25rem; text-align: left; max-height: 300px; overflow-y: auto;">
+${JSON.stringify(timetableData.timetable_data, null, 2)}
+                </pre>
+            </div>
+        </div>
+    `;
+}
+
+function showLoading() {
+    document.getElementById('loadingState').style.display = 'block';
+    document.getElementById('timetableEditor').style.display = 'none';
+}
+
+function hideLoading() {
+    document.getElementById('loadingState').style.display = 'none';
+}
+
+function goBack() {
+    if (hasUnsavedChanges) {
+        STACS.confirm('You have unsaved changes. Are you sure you want to leave?', () => {
+            window.history.back();
+        });
+    } else {
+        window.history.back();
+    }
+}
+
+function viewTimetable() {
+    window.location.href = `/admin/timetables/${timetableId}`;
+}
+
+async function saveTimetable() {
+    try {
+        // Implementation for saving timetable changes
+        const response = await STACS.api(`/api/admin/timetables/${timetableId}/edit`, {
+            method: 'POST',
+            data: {
+                edit_type: 'manual_edit',
+                new_data: timetableData.timetable_data,
+                reason: 'Manual edits applied',
+                edited_by: 'admin'
+            }
+        });
+        
+        if (response.success) {
+            STACS.showToast('Timetable saved successfully', 'success');
+            hasUnsavedChanges = false;
+        }
+    } catch (error) {
+        console.error('Error saving timetable:', error);
+        STACS.showToast('Error saving timetable', 'error');
+    }
+}
+
+function undoEdit() {
+    // Implementation for undo functionality
+    STACS.showToast('Undo functionality coming soon', 'info');
+}
+
+function redoEdit() {
+    // Implementation for redo functionality
+    STACS.showToast('Redo functionality coming soon', 'info');
+}
+
+// Prevent accidental navigation away with unsaved changes
+window.addEventListener('beforeunload', function(e) {
+    if (hasUnsavedChanges) {
+        e.preventDefault();
+        e.returnValue = '';
+    }
+});
+</script>
+{% endblock %}

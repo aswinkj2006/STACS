@@ -1,0 +1,251 @@
+{% extends "base.html" %}
+
+{% block title %}Login - STACS{% endblock %}
+
+{% block content %}
+<div class="login-container">
+    <div class="login-card card" style="max-width: 400px; margin: 4rem auto;">
+        <div class="login-header text-center mb-4">
+            <div class="login-logo mb-3">
+                <i class="fas fa-calendar-alt" style="font-size: 3rem; color: var(--primary-green);"></i>
+            </div>
+            <h1 class="login-title" style="font-size: 2rem; font-weight: 600; color: var(--primary-green); margin-bottom: 0.5rem;">
+                Welcome to STACS
+            </h1>
+            <p class="login-subtitle text-muted">
+                Sign in to access your dashboard
+            </p>
+        </div>
+        
+        <form id="loginForm" class="login-form">
+            <div class="form-group">
+                <label for="username" class="form-label">
+                    <i class="fas fa-user"></i> Username
+                </label>
+                <input 
+                    type="text" 
+                    id="username" 
+                    name="username" 
+                    class="form-control" 
+                    placeholder="Enter your username"
+                    required
+                >
+            </div>
+            
+            <div class="form-group">
+                <label for="password" class="form-label">
+                    <i class="fas fa-lock"></i> Password
+                </label>
+                <div class="password-input-container" style="position: relative;">
+                    <input 
+                        type="password" 
+                        id="password" 
+                        name="password" 
+                        class="form-control" 
+                        placeholder="Enter your password"
+                        required
+                    >
+                    <button 
+                        type="button" 
+                        id="togglePassword" 
+                        class="password-toggle"
+                        style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); background: none; border: none; color: var(--text-light); cursor: pointer;"
+                    >
+                        <i class="fas fa-eye"></i>
+                    </button>
+                </div>
+            </div>
+            
+            <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 1rem;">
+                <i class="fas fa-sign-in-alt"></i>
+                Sign In
+            </button>
+        </form>
+        
+        <div class="login-info mt-4">
+            <div class="info-section">
+                <h3 class="info-title" style="font-size: 1rem; color: var(--primary-green); margin-bottom: 0.5rem;">
+                    Default Credentials:
+                </h3>
+                <div class="credentials-list" style="font-size: 0.9rem; color: var(--text-light);">
+                    <div class="credential-item mb-1">
+                        <strong>Admin:</strong> admin / admin123
+                    </div>
+                    <div class="credential-item mb-1">
+                        <strong>HOD (Auto-generated):</strong> hod_[dept] / [dept]123
+                    </div>
+                    <div class="credential-example text-muted" style="font-size: 0.8rem; margin-top: 0.5rem;">
+                        Example: hod_aiml / aiml123
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="login-features mt-4">
+        <div class="grid grid-3 gap-2" style="max-width: 800px; margin: 0 auto;">
+            <div class="feature-item card text-center" style="padding: 1.5rem;">
+                <i class="fas fa-shield-alt" style="font-size: 2rem; color: var(--primary-green); margin-bottom: 1rem;"></i>
+                <h3 style="font-size: 1rem; margin-bottom: 0.5rem;">Secure Access</h3>
+                <p class="text-muted" style="font-size: 0.9rem;">
+                    Role-based authentication with separate admin and HOD workflows
+                </p>
+            </div>
+            
+            <div class="feature-item card text-center" style="padding: 1.5rem;">
+                <i class="fas fa-clock" style="font-size: 2rem; color: var(--secondary-green); margin-bottom: 1rem;"></i>
+                <h3 style="font-size: 1rem; margin-bottom: 0.5rem;">Real-Time</h3>
+                <p class="text-muted" style="font-size: 0.9rem;">
+                    Instant clash detection and live timetable editing capabilities
+                </p>
+            </div>
+            
+            <div class="feature-item card text-center" style="padding: 1.5rem;">
+                <i class="fas fa-mobile-alt" style="font-size: 2rem; color: var(--accent-green); margin-bottom: 1rem;"></i>
+                <h3 style="font-size: 1rem; margin-bottom: 0.5rem;">Responsive</h3>
+                <p class="text-muted" style="font-size: 0.9rem;">
+                    Works seamlessly across desktop, tablet, and mobile devices
+                </p>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.login-container {
+    animation: fadeIn 0.8s ease;
+}
+
+.login-card {
+    transition: all 0.3s ease;
+}
+
+.login-card:hover {
+    transform: translateY(-5px);
+}
+
+.form-control:focus {
+    transform: scale(1.02);
+}
+
+.feature-item {
+    transition: all 0.3s ease;
+}
+
+.feature-item:hover {
+    transform: translateY(-5px);
+}
+
+.password-toggle:hover {
+    color: var(--primary-green) !important;
+}
+</style>
+
+<script>
+// Simple toast function for login page
+function showToast(message, type = 'info') {
+    const toast = document.createElement('div');
+    toast.className = `toast toast-${type}`;
+    toast.style.cssText = `
+        position: fixed;
+        top: 20px;
+        right: 20px;
+        background: ${type === 'success' ? '#28a745' : type === 'error' ? '#dc3545' : '#17a2b8'};
+        color: white;
+        padding: 12px 20px;
+        border-radius: 6px;
+        z-index: 10000;
+        font-size: 14px;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.3);
+        animation: slideIn 0.3s ease;
+    `;
+    toast.textContent = message;
+    
+    document.body.appendChild(toast);
+    
+    setTimeout(() => {
+        toast.style.animation = 'slideOut 0.3s ease';
+        setTimeout(() => {
+            document.body.removeChild(toast);
+        }, 300);
+    }, 3000);
+}
+
+// Add CSS animations
+const style = document.createElement('style');
+style.textContent = `
+    @keyframes slideIn {
+        from { transform: translateX(100%); opacity: 0; }
+        to { transform: translateX(0); opacity: 1; }
+    }
+    @keyframes slideOut {
+        from { transform: translateX(0); opacity: 1; }
+        to { transform: translateX(100%); opacity: 0; }
+    }
+`;
+document.head.appendChild(style);
+
+document.addEventListener('DOMContentLoaded', function() {
+    const loginForm = document.getElementById('loginForm');
+    const togglePassword = document.getElementById('togglePassword');
+    const passwordInput = document.getElementById('password');
+    
+    // Toggle password visibility
+    togglePassword.addEventListener('click', function() {
+        const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+        passwordInput.setAttribute('type', type);
+        
+        const icon = this.querySelector('i');
+        icon.className = type === 'password' ? 'fas fa-eye' : 'fas fa-eye-slash';
+    });
+    
+    // Handle form submission
+    loginForm.addEventListener('submit', async function(e) {
+        e.preventDefault();
+        
+        const username = document.getElementById('username').value;
+        const password = document.getElementById('password').value;
+        
+        if (!username || !password) {
+            showToast('Please enter both username and password', 'error');
+            return;
+        }
+        
+        try {
+            const response = await fetch('/login', {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                },
+                body: JSON.stringify({
+                    username: username,
+                    password: password
+                })
+            });
+            
+            const data = await response.json();
+            
+            if (data.success) {
+                showToast('Login successful! Redirecting...', 'success');
+                
+                setTimeout(() => {
+                    window.location.href = data.redirect;
+                }, 1000);
+            } else {
+                showToast(data.message || 'Login failed', 'error');
+            }
+        } catch (error) {
+            console.error('Login error:', error);
+            showToast('Login failed. Please try again.', 'error');
+        }
+    });
+    
+    // Add enter key support
+    passwordInput.addEventListener('keypress', function(e) {
+        if (e.key === 'Enter') {
+            loginForm.dispatchEvent(new Event('submit'));
+        }
+    });
+});
+</script>
+{% endblock %}

@@ -1,0 +1,644 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Courses - STACS{% endblock %}
+
+{% block content %}
+<div class="courses-container">
+    <div class="page-header mb-4">
+        <div class="flex justify-between items-center">
+            <div>
+                <h1 class="page-title" style="font-size: 2rem; font-weight: 600; color: var(--primary-green); margin-bottom: 0.5rem;">
+                    <i class="fas fa-book"></i>
+                    Manage Courses
+                </h1>
+                <p class="page-subtitle text-muted">
+                    Add, edit, and manage course information
+                </p>
+            </div>
+            <div class="page-actions flex gap-2">
+                <button class="btn btn-outline" onclick="bulkImportModal()">
+                    <i class="fas fa-upload"></i>
+                    Bulk Import
+                </button>
+                <button class="btn btn-primary" onclick="showAddCourseModal()">
+                    <i class="fas fa-plus"></i>
+                    Add Course
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="filters-section card mb-4">
+        <div class="card-body">
+            <div class="grid grid-4 gap-2">
+                <div class="form-group">
+                    <label class="form-label">Year</label>
+                    <select id="yearFilter" class="form-control" onchange="loadCourses()">
+                        <option value="">All Years</option>
+                        <option value="1">1st Year</option>
+                        <option value="2">2nd Year</option>
+                        <option value="3">3rd Year</option>
+                        <option value="4">4th Year</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Semester</label>
+                    <select id="semesterFilter" class="form-control" onchange="loadCourses()">
+                        <option value="">All Semesters</option>
+                        <option value="1">Semester 1</option>
+                        <option value="2">Semester 2</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Type</label>
+                    <select id="typeFilter" class="form-control" onchange="loadCourses()">
+                        <option value="">All Types</option>
+                        <option value="theory">Theory</option>
+                        <option value="practical">Practical</option>
+                        <option value="blended">Blended</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Search</label>
+                    <input type="text" id="searchInput" class="form-control" placeholder="Search courses..." onkeyup="loadCourses()">
+                </div>
+            </div>
+            
+            <div class="filter-actions mt-3">
+                <button class="btn btn-secondary" onclick="clearFilters()">
+                    <i class="fas fa-times"></i>
+                    Clear Filters
+                </button>
+                <button class="btn btn-warning" onclick="deleteAllCourses()">
+                    <i class="fas fa-trash"></i>
+                    Delete All
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Courses Table -->
+    <div class="courses-table-section card">
+        <div class="card-header">
+            <h3 class="card-title">
+                <i class="fas fa-list"></i>
+                Courses List
+            </h3>
+            <div class="table-info">
+                <span id="coursesCount">0</span> courses found
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="table-container">
+                <table class="table" id="coursesTable">
+                    <thead>
+                        <tr>
+                            <th>Course ID</th>
+                            <th>Full Name</th>
+                            <th>Short Name</th>
+                            <th>Type</th>
+                            <th>Credits</th>
+                            <th>Year</th>
+                            <th>Semester</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="coursesTableBody">
+                        <tr>
+                            <td colspan="8" class="text-center text-muted">
+                                <i class="fas fa-spinner fa-spin"></i>
+                                Loading courses...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add/Edit Course Modal -->
+<div id="courseModal" class="modal" style="display: none;">
+    <div class="modal-content card" style="max-width: 600px; width: 90%;">
+        <div class="modal-header flex justify-between items-center mb-3">
+            <h3 class="modal-title" id="courseModalTitle">Add Course</h3>
+            <button onclick="closeCourseModal()" class="btn btn-outline" style="padding: 0.5rem;">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="modal-body">
+            <form id="courseForm">
+                <input type="hidden" id="courseId" name="id">
+                
+                <div class="grid grid-2 gap-2">
+                    <div class="form-group">
+                        <label for="courseIdInput" class="form-label">Course ID *</label>
+                        <input type="text" id="courseIdInput" name="course_id" class="form-control" required placeholder="e.g., CS101">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="courseType" class="form-label">Course Type *</label>
+                        <select id="courseType" name="course_type" class="form-control" required>
+                            <option value="">Select Type</option>
+                            <option value="theory">Theory</option>
+                            <option value="practical">Practical</option>
+                            <option value="blended">Blended</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="fullName" class="form-label">Full Name *</label>
+                    <input type="text" id="fullName" name="full_name" class="form-control" required placeholder="e.g., Data Structures and Algorithms">
+                </div>
+                
+                <div class="form-group">
+                    <label for="shortName" class="form-label">Short Name *</label>
+                    <input type="text" id="shortName" name="short_name" class="form-control" required placeholder="e.g., DSA">
+                    <small class="text-muted">This name will be shown in the timetable</small>
+                </div>
+                
+                <div class="grid grid-3 gap-2">
+                    <div class="form-group">
+                        <label for="credits" class="form-label">Credits *</label>
+                        <input type="number" id="credits" name="credits" class="form-control" required min="1" max="10" placeholder="3">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="year" class="form-label">Year *</label>
+                        <select id="year" name="year" class="form-control" required>
+                            <option value="">Select Year</option>
+                            <option value="1">1st Year</option>
+                            <option value="2">2nd Year</option>
+                            <option value="3">3rd Year</option>
+                            <option value="4">4th Year</option>
+                        </select>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="semester" class="form-label">Semester *</label>
+                        <select id="semester" name="semester" class="form-control" required>
+                            <option value="">Select Semester</option>
+                            <option value="1">Semester 1</option>
+                            <option value="2">Semester 2</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="form-actions mt-4 flex gap-2 justify-center">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i>
+                        Save Course
+                    </button>
+                    <button type="button" class="btn btn-secondary" onclick="closeCourseModal()">
+                        <i class="fas fa-times"></i>
+                        Cancel
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Bulk Import Modal -->
+<div id="bulkImportModal" class="modal" style="display: none;">
+    <div class="modal-content card" style="max-width: 500px; width: 90%;">
+        <div class="modal-header flex justify-between items-center mb-3">
+            <h3 class="modal-title">Bulk Import Courses</h3>
+            <button onclick="closeBulkImportModal()" class="btn btn-outline" style="padding: 0.5rem;">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="modal-body">
+            <div class="import-steps">
+                <div class="step mb-3">
+                    <h4>Step 1: Download Template</h4>
+                    <button class="btn btn-outline" onclick="downloadTemplate()">
+                        <i class="fas fa-download"></i>
+                        Download Excel Template
+                    </button>
+                </div>
+                
+                <div class="step mb-3">
+                    <h4>Step 2: Fill Data and Upload</h4>
+                    <input type="file" id="importFile" accept=".xlsx,.xls,.csv" style="display: none;" onchange="handleFileUpload(this)">
+                    <button class="btn btn-primary" onclick="document.getElementById('importFile').click()">
+                        <i class="fas fa-upload"></i>
+                        Upload File
+                    </button>
+                </div>
+                
+                <div id="importPreview" style="display: none;">
+                    <h4>Preview Data:</h4>
+                    <div id="previewTable" style="max-height: 300px; overflow-y: auto;"></div>
+                    <div class="import-actions mt-3 flex gap-2">
+                        <button class="btn btn-success" onclick="confirmImport()">
+                            <i class="fas fa-check"></i>
+                            Confirm Import
+                        </button>
+                        <button class="btn btn-secondary" onclick="cancelImport()">
+                            <i class="fas fa-times"></i>
+                            Cancel
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.courses-container {
+    animation: fadeIn 0.8s ease;
+}
+
+.modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(5px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+}
+
+.modal-content {
+    animation: slideUp 0.3s ease;
+    max-height: 90vh;
+    overflow-y: auto;
+}
+
+.table tbody tr:hover {
+    background: var(--light-green);
+}
+
+.action-btn {
+    padding: 0.25rem 0.5rem;
+    font-size: 0.8rem;
+    margin: 0 0.125rem;
+}
+
+.course-type-badge {
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.25rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+.course-type-theory {
+    background: var(--light-green);
+    color: var(--primary-green);
+}
+
+.course-type-practical {
+    background: rgba(255, 193, 7, 0.2);
+    color: var(--warning);
+}
+
+.course-type-blended {
+    background: rgba(23, 162, 184, 0.2);
+    color: var(--info);
+}
+</style>
+
+<script>
+let courses = [];
+let editingCourseId = null;
+
+document.addEventListener('DOMContentLoaded', function() {
+    loadCourses();
+    
+    // Setup form submission
+    document.getElementById('courseForm').addEventListener('submit', handleCourseSubmit);
+});
+
+async function loadCourses() {
+    try {
+        const year = document.getElementById('yearFilter').value;
+        const semester = document.getElementById('semesterFilter').value;
+        const type = document.getElementById('typeFilter').value;
+        const search = document.getElementById('searchInput').value;
+        
+        const params = new URLSearchParams();
+        if (year) params.append('year', year);
+        if (semester) params.append('semester', semester);
+        if (type) params.append('type', type);
+        if (search) params.append('search', search);
+        
+        console.log('Loading courses with URL:', `/api/admin/courses?${params.toString()}`);
+        
+        const response = await STACS.api(`/api/admin/courses?${params.toString()}`);
+        
+        console.log('API Response:', response);
+        
+        if (response.success) {
+            courses = response.courses;
+            renderCoursesTable();
+            document.getElementById('coursesCount').textContent = courses.length;
+            console.log('Loaded courses:', courses.length);
+        } else {
+            console.error('API returned error:', response.error);
+            STACS.showToast(response.error || 'Error loading courses', 'error');
+        }
+    } catch (error) {
+        console.error('Error loading courses:', error);
+        
+        // Show more detailed error information
+        let errorMessage = 'Error loading courses';
+        if (error.response) {
+            errorMessage += `: ${error.response.status} ${error.response.statusText}`;
+            console.error('Response data:', error.response.data);
+        } else if (error.message) {
+            errorMessage += `: ${error.message}`;
+        }
+        
+        STACS.showToast(errorMessage, 'error');
+        
+        // Show fallback message in table
+        const tbody = document.getElementById('coursesTableBody');
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="8" class="text-center text-danger">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    Error loading courses. Please check the console for details.
+                </td>
+            </tr>
+        `;
+    }
+}
+
+function renderCoursesTable() {
+    const tbody = document.getElementById('coursesTableBody');
+    
+    if (courses.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="8" class="text-center text-muted">
+                    <i class="fas fa-inbox"></i>
+                    No courses found
+                </td>
+            </tr>
+        `;
+        return;
+    }
+    
+    tbody.innerHTML = courses.map(course => `
+        <tr>
+            <td><strong>${course.course_id}</strong></td>
+            <td>${course.full_name}</td>
+            <td>${course.short_name}</td>
+            <td>
+                <span class="course-type-badge course-type-${course.course_type}">
+                    ${course.course_type.charAt(0).toUpperCase() + course.course_type.slice(1)}
+                </span>
+            </td>
+            <td>${course.credits}</td>
+            <td>Year ${course.year}</td>
+            <td>Sem ${course.semester}</td>
+            <td>
+                <button class="btn btn-outline action-btn" onclick="editCourse(${course.id})" title="Edit">
+                    <i class="fas fa-edit"></i>
+                </button>
+                <button class="btn btn-error action-btn" onclick="deleteCourse(${course.id}, '${course.course_id}')" title="Delete">
+                    <i class="fas fa-trash"></i>
+                </button>
+            </td>
+        </tr>
+    `).join('');
+}
+
+function showAddCourseModal() {
+    editingCourseId = null;
+    document.getElementById('courseModalTitle').textContent = 'Add Course';
+    document.getElementById('courseForm').reset();
+    document.getElementById('courseId').value = '';
+    document.getElementById('courseModal').style.display = 'flex';
+}
+
+function editCourse(courseId) {
+    const course = courses.find(c => c.id === courseId);
+    if (!course) return;
+    
+    editingCourseId = courseId;
+    document.getElementById('courseModalTitle').textContent = 'Edit Course';
+    
+    // Fill form with course data
+    document.getElementById('courseId').value = course.id;
+    document.getElementById('courseIdInput').value = course.course_id;
+    document.getElementById('fullName').value = course.full_name;
+    document.getElementById('shortName').value = course.short_name;
+    document.getElementById('courseType').value = course.course_type;
+    document.getElementById('credits').value = course.credits;
+    document.getElementById('year').value = course.year;
+    document.getElementById('semester').value = course.semester;
+    
+    document.getElementById('courseModal').style.display = 'flex';
+}
+
+function closeCourseModal() {
+    document.getElementById('courseModal').style.display = 'none';
+    editingCourseId = null;
+}
+
+async function handleCourseSubmit(e) {
+    e.preventDefault();
+    
+    const formData = FormUtils.serialize(e.target);
+    
+    try {
+        let response;
+        if (editingCourseId) {
+            response = await STACS.api(`/api/admin/courses/${editingCourseId}`, {
+                method: 'PUT',
+                data: formData
+            });
+        } else {
+            response = await STACS.api('/api/admin/courses', {
+                method: 'POST',
+                data: formData
+            });
+        }
+        
+        if (response.success) {
+            STACS.showToast(response.message, 'success');
+            closeCourseModal();
+            loadCourses();
+        }
+    } catch (error) {
+        console.error('Error saving course:', error);
+    }
+}
+
+async function deleteCourse(courseId, courseName) {
+    STACS.confirm(`Are you sure you want to delete course "${courseName}"?`, async () => {
+        try {
+            const response = await STACS.api(`/api/admin/courses/${courseId}`, {
+                method: 'DELETE'
+            });
+            
+            if (response.success) {
+                STACS.showToast(response.message, 'success');
+                loadCourses();
+            }
+        } catch (error) {
+            console.error('Error deleting course:', error);
+        }
+    });
+}
+
+function clearFilters() {
+    document.getElementById('yearFilter').value = '';
+    document.getElementById('semesterFilter').value = '';
+    document.getElementById('typeFilter').value = '';
+    document.getElementById('searchInput').value = '';
+    loadCourses();
+}
+
+async function deleteAllCourses() {
+    STACS.confirm('Are you sure you want to delete ALL courses? This action cannot be undone.', async () => {
+        try {
+            const response = await STACS.api('/api/admin/clear-courses', {
+                method: 'POST'
+            });
+            
+            if (response.success) {
+                STACS.showToast('All courses deleted successfully', 'success');
+                loadCourses();
+            }
+        } catch (error) {
+            console.error('Error deleting all courses:', error);
+        }
+    });
+}
+
+// Bulk import functions
+function bulkImportModal() {
+    document.getElementById('bulkImportModal').style.display = 'flex';
+}
+
+function closeBulkImportModal() {
+    document.getElementById('bulkImportModal').style.display = 'none';
+    document.getElementById('importPreview').style.display = 'none';
+}
+
+async function downloadTemplate() {
+    try {
+        const response = await fetch('/api/admin/download-template/courses');
+        const blob = await response.blob();
+        
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'courses_template.xlsx';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.URL.revokeObjectURL(url);
+        
+        STACS.showToast('Template downloaded successfully', 'success');
+    } catch (error) {
+        STACS.showToast('Error downloading template', 'error');
+    }
+}
+
+async function handleFileUpload(input) {
+    const file = input.files[0];
+    if (!file) return;
+    
+    try {
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('type', 'courses');
+        
+        const response = await fetch('/api/admin/preview-import', {
+            method: 'POST',
+            body: formData
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            showImportPreview(result.data);
+        } else {
+            STACS.showToast(result.message || 'Error processing file', 'error');
+        }
+    } catch (error) {
+        STACS.showToast('Error uploading file', 'error');
+    }
+}
+
+function showImportPreview(data) {
+    const previewDiv = document.getElementById('importPreview');
+    const previewTable = document.getElementById('previewTable');
+    
+    let tableHTML = '<table class="table"><thead><tr>';
+    
+    if (data.length > 0) {
+        Object.keys(data[0]).forEach(key => {
+            tableHTML += `<th>${key}</th>`;
+        });
+        tableHTML += '</tr></thead><tbody>';
+        
+        data.slice(0, 5).forEach(row => {
+            tableHTML += '<tr>';
+            Object.values(row).forEach(value => {
+                tableHTML += `<td>${value}</td>`;
+            });
+            tableHTML += '</tr>';
+        });
+        
+        tableHTML += '</tbody></table>';
+        
+        if (data.length > 5) {
+            tableHTML += `<p class="text-muted">Showing 5 of ${data.length} rows</p>`;
+        }
+    }
+    
+    previewTable.innerHTML = tableHTML;
+    previewDiv.style.display = 'block';
+}
+
+async function confirmImport() {
+    const file = document.getElementById('importFile').files[0];
+    
+    try {
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('type', 'courses');
+        
+        const response = await fetch('/api/admin/import-data', {
+            method: 'POST',
+            body: formData
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            STACS.showToast(result.message, 'success');
+            if (result.errors && result.errors.length > 0) {
+                console.warn('Import errors:', result.errors);
+            }
+            closeBulkImportModal();
+            loadCourses();
+        } else {
+            STACS.showToast(result.error || 'Error importing courses', 'error');
+        }
+    } catch (error) {
+        STACS.showToast('Error importing courses', 'error');
+    }
+}
+
+function cancelImport() {
+    document.getElementById('importPreview').style.display = 'none';
+    document.getElementById('importFile').value = '';
+}
+</script>
+{% endblock %}

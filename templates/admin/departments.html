@@ -1,0 +1,1198 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Departments - STACS{% endblock %}
+
+{% block content %}
+<div class="departments-container">
+    <div class="page-header mb-4">
+        <div class="flex justify-between items-center">
+            <div>
+                <h1 class="page-title" style="font-size: 2rem; font-weight: 600; color: var(--primary-green); margin-bottom: 0.5rem;">
+                    <i class="fas fa-building"></i>
+                    Manage Departments
+                </h1>
+                <p class="page-subtitle text-muted">
+                    Add, edit, and manage department information
+                </p>
+            </div>
+            <div class="page-actions flex gap-2">
+                <button class="btn btn-outline" onclick="bulkImportModal()">
+                    <i class="fas fa-upload"></i>
+                    Bulk Import
+                </button>
+                <button class="btn btn-primary" onclick="showAddDepartmentModal()">
+                    <i class="fas fa-plus"></i>
+                    Add Department
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="filters-section card mb-4">
+        <div class="card-body">
+            <div class="grid grid-2 gap-2">
+                <div class="form-group">
+                    <label class="form-label">Year</label>
+                    <select id="yearFilter" class="form-control" onchange="loadDepartments()">
+                        <option value="">All Years</option>
+                        <option value="1">1st Year</option>
+                        <option value="2">2nd Year</option>
+                        <option value="3">3rd Year</option>
+                        <option value="4">4th Year</option>
+                    </select>
+                </div>
+                
+                <div class="form-group">
+                    <label class="form-label">Search</label>
+                    <input type="text" id="searchInput" class="form-control" placeholder="Search departments..." onkeyup="loadDepartments()">
+                </div>
+            </div>
+            
+            <div class="filter-actions mt-3">
+                <button class="btn btn-secondary" onclick="clearFilters()">
+                    <i class="fas fa-times"></i>
+                    Clear Filters
+                </button>
+                <button class="btn btn-warning" onclick="deleteAllDepartments()">
+                    <i class="fas fa-trash"></i>
+                    Delete All
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Departments Table -->
+    <div class="departments-table-section card">
+        <div class="card-header">
+            <h3 class="card-title">
+                <i class="fas fa-list"></i>
+                Departments List
+            </h3>
+            <div class="table-info">
+                <span id="departmentsCount">0</span> departments found
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="table-container">
+                <table class="table" id="departmentsTable">
+                    <thead>
+                        <tr>
+                            <th>Code</th>
+                            <th>Name</th>
+                            <th>Head of Department</th>
+                            <th>Structure</th>
+                            <th>Total Courses</th>
+                            <th>Total Teachers</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="departmentsTableBody">
+                        <tr>
+                            <td colspan="7" class="text-center text-muted">
+                                <i class="fas fa-spinner fa-spin"></i>
+                                Loading departments...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add/Edit Department Modal -->
+<div id="departmentModal" class="modal" style="display: none;">
+    <div class="modal-content card" style="max-width: 600px; width: 90%;">
+        <div class="modal-header flex justify-between items-center mb-3">
+            <h3 class="modal-title" id="departmentModalTitle">Add Department</h3>
+            <button onclick="closeDepartmentModal()" class="btn btn-outline" style="padding: 0.5rem;">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="modal-body">
+            <form id="departmentForm">
+                <input type="hidden" id="departmentId" name="id">
+                
+                <div class="grid grid-2 gap-2">
+                    <div class="form-group">
+                        <label for="departmentCode" class="form-label">Department Code *</label>
+                        <input type="text" id="departmentCode" name="code" class="form-control" required placeholder="e.g., CS, ECE, ME">
+                        <small class="text-muted">This will be used to create HOD login</small>
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="departmentName" class="form-label">Department Name *</label>
+                        <input type="text" id="departmentName" name="name" class="form-control" required placeholder="e.g., Computer Science">
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="headName" class="form-label">Head of Department *</label>
+                    <input type="text" id="headName" name="head_name" class="form-control" required placeholder="e.g., Dr. John Smith">
+                </div>
+                
+                <div class="form-group">
+                    <label for="sections" class="form-label">Number of Sections per Year *</label>
+                    <input type="number" id="sections" name="sections" class="form-control" required min="1" max="10" placeholder="2" onchange="generateYearStructure()">
+                    <small class="text-muted">This will create sections A, B, C, etc. for all 4 years automatically</small>
+                </div>
+                
+                <!-- Year-wise Structure Preview -->
+                <div id="yearStructure" style="display: none;">
+                    <h4 class="mt-4 mb-3">Department Structure Preview</h4>
+                    <div id="yearContainer"></div>
+                    <div class="alert alert-success mt-3">
+                        <i class="fas fa-lightbulb"></i>
+                        <strong>Smart Assignment:</strong> After creating the department, you can add courses (applies to all sections of a year) and teachers (individual per section) using the management interface.
+                    </div>
+                </div>
+                
+                <div class="alert alert-info mt-3">
+                    <i class="fas fa-info-circle"></i>
+                    <strong>Note:</strong> Adding a department will automatically create an HOD user account with username as department code and default password.
+                </div>
+                
+                <div class="form-actions mt-4 flex gap-2 justify-center">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i>
+                        Save Department
+                    </button>
+                    <button type="button" class="btn btn-secondary" onclick="closeDepartmentModal()">
+                        <i class="fas fa-times"></i>
+                        Cancel
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Bulk Import Modal -->
+<div id="bulkImportModal" class="modal" style="display: none;">
+    <div class="modal-content card" style="max-width: 500px; width: 90%;">
+        <div class="modal-header flex justify-between items-center mb-3">
+            <h3 class="modal-title">Bulk Import Departments</h3>
+            <button onclick="closeBulkImportModal()" class="btn btn-outline" style="padding: 0.5rem;">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="modal-body">
+            <div class="import-steps">
+                <div class="step mb-3">
+                    <h4>Step 1: Download Template</h4>
+                    <button class="btn btn-outline" onclick="downloadTemplate()">
+                        <i class="fas fa-download"></i>
+                        Download Excel Template
+                    </button>
+                </div>
+                
+                <div class="step mb-3">
+                    <h4>Step 2: Fill Data and Upload</h4>
+                    <input type="file" id="importFile" accept=".xlsx,.xls,.csv" style="display: none;" onchange="handleFileUpload(this)">
+                    <button class="btn btn-primary" onclick="document.getElementById('importFile').click()">
+                        <i class="fas fa-upload"></i>
+                        Upload File
+                    </button>
+                </div>
+                
+                <div id="importPreview" style="display: none;">
+                    <h4>Preview Data:</h4>
+                    <div id="previewTable" style="max-height: 300px; overflow-y: auto;"></div>
+                    <div class="import-actions mt-3 flex gap-2">
+                        <button class="btn btn-success" onclick="confirmImport()">
+                            <i class="fas fa-check"></i>
+                            Confirm Import
+                        </button>
+                        <button class="btn btn-secondary" onclick="cancelImport()">
+                            <i class="fas fa-times"></i>
+                            Cancel
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.departments-container {
+    animation: fadeIn 0.8s ease;
+}
+
+.modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(5px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+}
+
+.modal-content {
+    animation: slideUp 0.3s ease;
+    max-height: 90vh;
+    overflow-y: auto;
+}
+
+.table tbody tr:hover {
+    background: var(--light-green);
+}
+
+.action-btn {
+    padding: 0.25rem 0.5rem;
+    font-size: 0.8rem;
+    margin: 0 0.125rem;
+}
+
+.department-code {
+    background: var(--light-green);
+    color: var(--primary-green);
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.25rem;
+    font-weight: 600;
+    font-size: 0.9rem;
+}
+
+.alert {
+    padding: 0.75rem 1rem;
+    border-radius: 0.375rem;
+    border: 1px solid transparent;
+}
+
+.alert-info {
+    background: rgba(23, 162, 184, 0.1);
+    border-color: rgba(23, 162, 184, 0.2);
+    color: var(--info);
+}
+
+.section-tag {
+    background: var(--light-green);
+    color: var(--primary-green);
+    padding: 0.125rem 0.375rem;
+    border-radius: 0.25rem;
+    font-size: 0.7rem;
+    font-weight: 600;
+    margin: 0.125rem;
+    display: inline-block;
+}
+
+.badge {
+    background: rgba(23, 162, 184, 0.2);
+    color: var(--info);
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.25rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+.section-assignment .card-header {
+    background: var(--light-green);
+    color: var(--primary-green);
+    font-weight: 600;
+}
+
+.sections-display {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+}
+
+.sections-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 0.5rem;
+}
+
+.course-tag, .teacher-tag {
+    background: rgba(40, 167, 69, 0.1);
+    color: var(--success);
+    padding: 0.125rem 0.375rem;
+    border-radius: 0.25rem;
+    font-size: 0.7rem;
+    font-weight: 500;
+    margin: 0.125rem;
+    display: inline-block;
+}
+
+.teacher-tag {
+    background: rgba(255, 193, 7, 0.1);
+    color: var(--warning);
+}
+
+.section-detail .card-header {
+    background: var(--light-green);
+    color: var(--primary-green);
+    font-weight: 600;
+}
+
+.stat-card {
+    background: var(--light-green);
+    padding: 1rem;
+    border-radius: 0.375rem;
+    text-align: center;
+}
+
+.stat-value {
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--primary-green);
+}
+
+.stat-label {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    margin-top: 0.25rem;
+}
+
+.course-list, .teacher-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    margin-top: 0.5rem;
+}
+
+.year-structure .card-header {
+    background: var(--light-green);
+    color: var(--primary-green);
+}
+
+.year-badge {
+    display: inline-block;
+    padding: 0.125rem 0.375rem;
+    border-radius: 0.25rem;
+    font-size: 0.7rem;
+    font-weight: 600;
+    margin: 0.125rem;
+}
+
+.year-badge.active {
+    background: var(--success);
+    color: white;
+}
+
+.year-badge.inactive {
+    background: var(--light);
+    color: var(--text-muted);
+}
+
+.management-tabs {
+    display: flex;
+    gap: 0.5rem;
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 0.5rem;
+}
+
+.tab-btn {
+    background: transparent;
+    border: none;
+    padding: 0.75rem 1rem;
+    border-radius: 0.375rem 0.375rem 0 0;
+    cursor: pointer;
+    transition: all 0.3s ease;
+    color: var(--text-muted);
+}
+
+.tab-btn.active {
+    background: var(--light-green);
+    color: var(--primary-green);
+    font-weight: 600;
+}
+
+.tab-btn:hover {
+    background: var(--light);
+}
+
+.year-management .card-header {
+    background: linear-gradient(135deg, var(--light-green), rgba(40, 167, 69, 0.1));
+    color: var(--primary-green);
+}
+
+.action-buttons {
+    display: flex;
+    gap: 0.25rem;
+    flex-wrap: wrap;
+}
+
+.action-btn {
+    padding: 0.375rem 0.5rem;
+    font-size: 0.8rem;
+}
+
+.structure-info {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    font-weight: 500;
+}
+
+.sections-preview {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    margin-bottom: 0.5rem;
+}
+</style>
+
+<script>
+let departments = [];
+let courses = [];
+let teachers = [];
+let editingDepartmentId = null;
+
+document.addEventListener('DOMContentLoaded', function() {
+    loadDepartments();
+    loadCourses();
+    loadTeachers();
+    
+    // Setup form submission
+    document.getElementById('departmentForm').addEventListener('submit', handleDepartmentSubmit);
+});
+
+async function loadDepartments() {
+    try {
+        const year = document.getElementById('yearFilter').value;
+        const search = document.getElementById('searchInput').value;
+        
+        const params = new URLSearchParams();
+        if (year) params.append('year', year);
+        if (search) params.append('search', search);
+        
+        const response = await STACS.api(`/api/admin/departments?${params.toString()}`);
+        
+        if (response.success) {
+            departments = response.departments;
+            renderDepartmentsTable();
+            document.getElementById('departmentsCount').textContent = departments.length;
+        }
+    } catch (error) {
+        console.error('Error loading departments:', error);
+        STACS.showToast('Error loading departments', 'error');
+    }
+}
+
+async function loadCourses() {
+    try {
+        const response = await STACS.api('/api/admin/courses');
+        if (response.success) {
+            courses = response.courses;
+        }
+    } catch (error) {
+        console.error('Error loading courses:', error);
+    }
+}
+
+async function loadTeachers() {
+    try {
+        const response = await STACS.api('/api/admin/teachers');
+        if (response.success) {
+            teachers = response.teachers;
+        }
+    } catch (error) {
+        console.error('Error loading teachers:', error);
+    }
+}
+
+function generateYearStructure() {
+    const sectionsCount = parseInt(document.getElementById('sections').value) || 0;
+    const departmentCode = document.getElementById('departmentCode').value;
+    
+    if (sectionsCount > 0 && departmentCode) {
+        const container = document.getElementById('yearContainer');
+        const structureDiv = document.getElementById('yearStructure');
+        
+        let structureHTML = '';
+        
+        for (let year = 1; year <= 4; year++) {
+            const romanYear = getRomanNumeral(year);
+            let yearSections = [];
+            
+            for (let i = 0; i < sectionsCount; i++) {
+                const sectionLetter = String.fromCharCode(65 + i); // A, B, C, etc.
+                const sectionName = `${romanYear}-${departmentCode}-${sectionLetter}`;
+                yearSections.push(sectionName);
+            }
+            
+            structureHTML += `
+                <div class="year-structure card mb-3">
+                    <div class="card-header">
+                        <h5><i class="fas fa-graduation-cap"></i> Year ${year} (${yearSections.length} sections)</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="sections-preview">
+                            ${yearSections.map(section => 
+                                `<span class="section-tag">${section}</span>`
+                            ).join('')}
+                        </div>
+                        <div class="year-info mt-2">
+                            <small class="text-muted">
+                                <i class="fas fa-book"></i> Courses will be assigned to all sections of this year
+                                <br>
+                                <i class="fas fa-chalkboard-teacher"></i> Teachers will be assigned individually to each section
+                            </small>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+        
+        container.innerHTML = structureHTML;
+        structureDiv.style.display = 'block';
+    } else {
+        document.getElementById('yearStructure').style.display = 'none';
+    }
+}
+
+function getRomanNumeral(num) {
+    const romanNumerals = ['', 'I', 'II', 'III', 'IV', 'V'];
+    return romanNumerals[num] || num;
+}
+
+function renderDepartmentsTable() {
+    const tbody = document.getElementById('departmentsTableBody');
+    
+    if (departments.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="7" class="text-center text-muted">
+                    <i class="fas fa-inbox"></i>
+                    No departments found
+                </td>
+            </tr>
+        `;
+        return;
+    }
+    
+    // Group departments by code to show consolidated view
+    const departmentGroups = {};
+    departments.forEach(dept => {
+        if (!departmentGroups[dept.code]) {
+            departmentGroups[dept.code] = {
+                ...dept,
+                years: [],
+                totalCourses: 0,
+                totalTeachers: 0
+            };
+        }
+        departmentGroups[dept.code].years.push(dept.year);
+        departmentGroups[dept.code].totalCourses += (dept.assigned_courses || 0);
+        departmentGroups[dept.code].totalTeachers += (dept.assigned_teachers || 0);
+    });
+    
+    tbody.innerHTML = Object.values(departmentGroups).map(department => `
+        <tr>
+            <td><span class="department-code">${department.code}</span></td>
+            <td><strong>${department.name}</strong></td>
+            <td>${department.head_name}</td>
+            <td>
+                <div class="department-structure">
+                    <span class="structure-info">${department.sections} sections × 4 years</span>
+                    <div class="year-indicators mt-1">
+                        ${[1,2,3,4].map(year => 
+                            `<span class="year-badge ${department.years.includes(year) ? 'active' : 'inactive'}">${year}</span>`
+                        ).join('')}
+                    </div>
+                </div>
+            </td>
+            <td>
+                <div class="course-count">
+                    <span class="badge">${department.totalCourses} courses</span>
+                </div>
+            </td>
+            <td>
+                <div class="teacher-count">
+                    <span class="badge">${department.totalTeachers} teachers</span>
+                </div>
+            </td>
+            <td>
+                <div class="action-buttons">
+                    <button class="btn btn-success action-btn" onclick="manageDepartment('${department.code}')" title="Manage Courses & Teachers">
+                        <i class="fas fa-cogs"></i>
+                    </button>
+                    <button class="btn btn-info action-btn" onclick="viewDepartmentDetails(${department.id})" title="View Details">
+                        <i class="fas fa-eye"></i>
+                    </button>
+                    <button class="btn btn-outline action-btn" onclick="editDepartment(${department.id})" title="Edit">
+                        <i class="fas fa-edit"></i>
+                    </button>
+                    <button class="btn btn-error action-btn" onclick="deleteDepartment('${department.code}', '${department.name}')" title="Delete">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+            </td>
+        </tr>
+    `).join('');
+}
+
+function generateSectionDisplay(department) {
+    const sections = [];
+    for (let i = 0; i < department.sections; i++) {
+        const sectionLetter = String.fromCharCode(65 + i);
+        const sectionName = `${getRomanNumeral(department.year)}-${department.code}-${sectionLetter}`;
+        sections.push(`<span class="section-tag">${sectionName}</span>`);
+    }
+    return sections.join(' ');
+}
+
+async function viewDepartmentDetails(departmentId) {
+    const department = departments.find(d => d.id === departmentId);
+    if (!department) return;
+    
+    try {
+        // Get detailed section information
+        const response = await STACS.api(`/api/admin/departments/${departmentId}/sections`);
+        
+        if (response.success) {
+            const { sections } = response;
+            
+            // Create detailed sections HTML
+            const sectionsHTML = sections.map(section => `
+                <div class="section-detail card mb-3">
+                    <div class="card-header">
+                        <h5><i class="fas fa-users"></i> ${section.name}</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="grid grid-2 gap-2">
+                            <div>
+                                <h6><i class="fas fa-book"></i> Courses (${section.courses.length})</h6>
+                                <div class="course-list">
+                                    ${section.courses.length > 0 ? 
+                                        section.courses.map(course => 
+                                            `<span class="course-tag">${course.course_id} - ${course.short_name}</span>`
+                                        ).join('') : 
+                                        '<span class="text-muted">No courses assigned</span>'
+                                    }
+                                </div>
+                            </div>
+                            <div>
+                                <h6><i class="fas fa-chalkboard-teacher"></i> Teachers (${section.teachers.length})</h6>
+                                <div class="teacher-list">
+                                    ${section.teachers.length > 0 ? 
+                                        section.teachers.map(teacher => 
+                                            `<span class="teacher-tag">${teacher.display_name}</span>`
+                                        ).join('') : 
+                                        '<span class="text-muted">No teachers assigned</span>'
+                                    }
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+            
+            // Create a modal to show department details
+            const detailsHTML = `
+                <div class="modal" id="departmentDetailsModal" style="display: flex;">
+                    <div class="modal-content card" style="max-width: 900px; width: 95%;">
+                        <div class="modal-header flex justify-between items-center mb-3">
+                            <h3><i class="fas fa-building"></i> ${department.name} (${department.code})</h3>
+                            <button onclick="closeDepartmentDetailsModal()" class="btn btn-outline" style="padding: 0.5rem;">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                        <div class="modal-body">
+                            <div class="department-info mb-4">
+                                <h4><i class="fas fa-info-circle"></i> Basic Information</h4>
+                                <div class="grid grid-4 gap-2">
+                                    <div><strong>Code:</strong> ${department.code}</div>
+                                    <div><strong>Head:</strong> ${department.head_name}</div>
+                                    <div><strong>Year:</strong> ${department.year}</div>
+                                    <div><strong>Semester:</strong> ${department.semester}</div>
+                                </div>
+                            </div>
+                            
+                            <div class="sections-info">
+                                <h4><i class="fas fa-layer-group"></i> Section Details</h4>
+                                ${sectionsHTML}
+                            </div>
+                            
+                            <div class="summary-stats mt-4">
+                                <h4><i class="fas fa-chart-bar"></i> Summary</h4>
+                                <div class="stats-grid grid grid-3 gap-2">
+                                    <div class="stat-card">
+                                        <div class="stat-value">${sections.length}</div>
+                                        <div class="stat-label">Sections</div>
+                                    </div>
+                                    <div class="stat-card">
+                                        <div class="stat-value">${sections.reduce((sum, s) => sum + s.courses.length, 0)}</div>
+                                        <div class="stat-label">Total Courses</div>
+                                    </div>
+                                    <div class="stat-card">
+                                        <div class="stat-value">${sections.reduce((sum, s) => sum + s.teachers.length, 0)}</div>
+                                        <div class="stat-label">Total Teachers</div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+            
+            document.body.insertAdjacentHTML('beforeend', detailsHTML);
+        }
+    } catch (error) {
+        console.error('Error loading department details:', error);
+        STACS.showToast('Error loading department details', 'error');
+    }
+}
+
+function closeDepartmentDetailsModal() {
+    const modal = document.getElementById('departmentDetailsModal');
+    if (modal) {
+        modal.remove();
+    }
+}
+
+function manageDepartment(departmentCode) {
+    // Create management modal for courses and teachers
+    const managementHTML = `
+        <div class="modal" id="departmentManagementModal" style="display: flex;">
+            <div class="modal-content card" style="max-width: 1200px; width: 95%; max-height: 90vh; overflow-y: auto;">
+                <div class="modal-header flex justify-between items-center mb-3">
+                    <h3><i class="fas fa-cogs"></i> Manage ${departmentCode} Department</h3>
+                    <button onclick="closeDepartmentManagementModal()" class="btn btn-outline" style="padding: 0.5rem;">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+                <div class="modal-body">
+                    <div class="management-tabs mb-4">
+                        <button class="tab-btn active" onclick="switchTab('courses')" id="coursesTab">
+                            <i class="fas fa-book"></i> Manage Courses
+                        </button>
+                        <button class="tab-btn" onclick="switchTab('teachers')" id="teachersTab">
+                            <i class="fas fa-chalkboard-teacher"></i> Manage Teachers
+                        </button>
+                    </div>
+                    
+                    <!-- Courses Management -->
+                    <div id="coursesManagement" class="tab-content active">
+                        <div class="courses-header mb-3">
+                            <h4><i class="fas fa-book"></i> Course Assignment</h4>
+                            <p class="text-muted">Add courses to a year - they will be assigned to all sections of that year</p>
+                        </div>
+                        <div id="coursesYearContainer">
+                            ${generateYearManagement(departmentCode, 'courses')}
+                        </div>
+                    </div>
+                    
+                    <!-- Teachers Management -->
+                    <div id="teachersManagement" class="tab-content" style="display: none;">
+                        <div class="teachers-header mb-3">
+                            <h4><i class="fas fa-chalkboard-teacher"></i> Teacher Assignment</h4>
+                            <p class="text-muted">Assign teachers to specific sections individually</p>
+                        </div>
+                        <div id="teachersYearContainer">
+                            ${generateYearManagement(departmentCode, 'teachers')}
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    `;
+    
+    document.body.insertAdjacentHTML('beforeend', managementHTML);
+}
+
+function closeDepartmentManagementModal() {
+    const modal = document.getElementById('departmentManagementModal');
+    if (modal) {
+        modal.remove();
+    }
+}
+
+function showAddDepartmentModal() {
+    editingDepartmentId = null;
+    document.getElementById('departmentModalTitle').textContent = 'Add Department';
+    document.getElementById('departmentForm').reset();
+    document.getElementById('departmentId').value = '';
+    document.getElementById('departmentModal').style.display = 'flex';
+}
+
+function editDepartment(departmentId) {
+    const department = departments.find(d => d.id === departmentId);
+    if (!department) return;
+    
+    editingDepartmentId = departmentId;
+    document.getElementById('departmentModalTitle').textContent = 'Edit Department';
+    
+    // Fill form with department data
+    document.getElementById('departmentId').value = department.id;
+    document.getElementById('departmentCode').value = department.code;
+    document.getElementById('departmentName').value = department.name;
+    document.getElementById('headName').value = department.head_name;
+    document.getElementById('sections').value = department.sections;
+    document.getElementById('year').value = department.year;
+    document.getElementById('semester').value = department.semester;
+    
+    document.getElementById('departmentModal').style.display = 'flex';
+}
+
+function closeDepartmentModal() {
+    document.getElementById('departmentModal').style.display = 'none';
+    editingDepartmentId = null;
+}
+
+async function handleDepartmentSubmit(e) {
+    e.preventDefault();
+    
+    const formData = FormUtils.serialize(e.target);
+    
+    // Collect section assignments
+    const sectionsCount = parseInt(document.getElementById('sections').value) || 0;
+    for (let i = 0; i < sectionsCount; i++) {
+        const coursesSelect = document.querySelector(`select[name="section_${i}_courses"]`);
+        const teachersSelect = document.querySelector(`select[name="section_${i}_teachers"]`);
+        
+        if (coursesSelect) {
+            const selectedCourses = Array.from(coursesSelect.selectedOptions).map(option => option.value);
+            formData[`section_${i}_courses`] = selectedCourses;
+        }
+        
+        if (teachersSelect) {
+            const selectedTeachers = Array.from(teachersSelect.selectedOptions).map(option => option.value);
+            formData[`section_${i}_teachers`] = selectedTeachers;
+        }
+    }
+    
+    try {
+        let response;
+        if (editingDepartmentId) {
+            response = await STACS.api(`/api/admin/departments/${editingDepartmentId}`, {
+                method: 'PUT',
+                data: formData
+            });
+        } else {
+            response = await STACS.api('/api/admin/departments', {
+                method: 'POST',
+                data: formData
+            });
+        }
+        
+        if (response.success) {
+            STACS.showToast(response.message, 'success');
+            closeDepartmentModal();
+            loadDepartments();
+        }
+    } catch (error) {
+        console.error('Error saving department:', error);
+    }
+}
+
+async function deleteDepartment(departmentId, departmentName) {
+    STACS.confirm(`Are you sure you want to delete department "${departmentName}"?`, async () => {
+        try {
+            const response = await STACS.api(`/api/admin/departments/${departmentId}`, {
+                method: 'DELETE'
+            });
+            
+            if (response.success) {
+                STACS.showToast(response.message, 'success');
+                loadDepartments();
+            }
+        } catch (error) {
+            console.error('Error deleting department:', error);
+        }
+    });
+}
+
+function clearFilters() {
+    document.getElementById('yearFilter').value = '';
+    document.getElementById('searchInput').value = '';
+    loadDepartments();
+}
+
+async function deleteAllDepartments() {
+    STACS.confirm('Are you sure you want to delete ALL departments? This action cannot be undone.', async () => {
+        try {
+            const response = await STACS.api('/api/admin/clear-departments', {
+                method: 'POST'
+            });
+            
+            if (response.success) {
+                STACS.showToast('All departments deleted successfully', 'success');
+                loadDepartments();
+            }
+        } catch (error) {
+            console.error('Error deleting all departments:', error);
+        }
+    });
+}
+
+// Bulk import functions
+function bulkImportModal() {
+    document.getElementById('bulkImportModal').style.display = 'flex';
+}
+
+function closeBulkImportModal() {
+    document.getElementById('bulkImportModal').style.display = 'none';
+    document.getElementById('importPreview').style.display = 'none';
+}
+
+async function downloadTemplate() {
+    try {
+        const response = await fetch('/api/admin/download-template/departments');
+        const blob = await response.blob();
+        
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'departments_template.xlsx';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.URL.revokeObjectURL(url);
+        
+        STACS.showToast('Template downloaded successfully', 'success');
+    } catch (error) {
+        STACS.showToast('Error downloading template', 'error');
+    }
+}
+
+async function handleFileUpload(input) {
+    const file = input.files[0];
+    if (!file) return;
+    
+    try {
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('type', 'departments');
+        
+        const response = await fetch('/api/admin/preview-import', {
+            method: 'POST',
+            body: formData
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            showImportPreview(result.data);
+        } else {
+            STACS.showToast(result.error || 'Error processing file', 'error');
+        }
+    } catch (error) {
+        STACS.showToast('Error uploading file', 'error');
+    }
+}
+
+function showImportPreview(data) {
+    const previewDiv = document.getElementById('importPreview');
+    const previewTable = document.getElementById('previewTable');
+    
+    let tableHTML = '<table class="table"><thead><tr>';
+    
+    if (data.length > 0) {
+        Object.keys(data[0]).forEach(key => {
+            tableHTML += `<th>${key}</th>`;
+        });
+        tableHTML += '</tr></thead><tbody>';
+        
+        data.slice(0, 5).forEach(row => {
+            tableHTML += '<tr>';
+            Object.values(row).forEach(value => {
+                tableHTML += `<td>${value}</td>`;
+            });
+            tableHTML += '</tr>';
+        });
+        
+        tableHTML += '</tbody></table>';
+        
+        if (data.length > 5) {
+            tableHTML += `<p class="text-muted">Showing 5 of ${data.length} rows</p>`;
+        }
+    }
+    
+    previewTable.innerHTML = tableHTML;
+    previewDiv.style.display = 'block';
+}
+
+async function confirmImport() {
+    const file = document.getElementById('importFile').files[0];
+    
+    try {
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('type', 'departments');
+        
+        const response = await fetch('/api/admin/import-data', {
+            method: 'POST',
+            body: formData
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            STACS.showToast(result.message, 'success');
+            if (result.errors && result.errors.length > 0) {
+                console.warn('Import errors:', result.errors);
+            }
+            closeBulkImportModal();
+            loadDepartments();
+        } else {
+            STACS.showToast(result.error || 'Error importing departments', 'error');
+        }
+    } catch (error) {
+        STACS.showToast('Error importing departments', 'error');
+    }
+}
+
+function cancelImport() {
+    document.getElementById('importPreview').style.display = 'none';
+    document.getElementById('importFile').value = '';
+}
+
+function generateYearManagement(departmentCode, type) {
+    let html = '';
+    
+    for (let year = 1; year <= 4; year++) {
+        const romanYear = getRomanNumeral(year);
+        
+        if (type === 'courses') {
+            html += `
+                <div class="year-management card mb-3">
+                    <div class="card-header">
+                        <h5><i class="fas fa-graduation-cap"></i> Year ${year} - Course Assignment</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="course-assignment">
+                            <div class="form-group">
+                                <label class="form-label">Select Courses for Year ${year}</label>
+                                <select multiple class="form-control" id="year${year}Courses" style="height: 120px;">
+                                    ${courses.filter(c => c.year === year).map(course => 
+                                        `<option value="${course.id}">${course.course_id} - ${course.full_name}</option>`
+                                    ).join('')}
+                                </select>
+                                <small class="text-muted">These courses will be assigned to all sections: ${generateSectionNames(departmentCode, year).join(', ')}</small>
+                            </div>
+                            <button class="btn btn-primary mt-2" onclick="assignCoursesToYear('${departmentCode}', ${year})">
+                                <i class="fas fa-plus"></i> Assign Courses
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        } else {
+            // Teachers - section by section
+            const sections = generateSectionNames(departmentCode, year);
+            html += `
+                <div class="year-management card mb-3">
+                    <div class="card-header">
+                        <h5><i class="fas fa-graduation-cap"></i> Year ${year} - Teacher Assignment</h5>
+                    </div>
+                    <div class="card-body">
+                        <div class="sections-teacher-assignment">
+                            ${sections.map(sectionName => `
+                                <div class="section-teacher-assignment mb-3">
+                                    <h6><i class="fas fa-users"></i> ${sectionName}</h6>
+                                    <div class="grid grid-2 gap-2">
+                                        <div class="form-group">
+                                            <select multiple class="form-control" id="teachers_${sectionName}" style="height: 80px;">
+                                                ${teachers.map(teacher => 
+                                                    `<option value="${teacher.id}">${teacher.name} (${teacher.display_name})</option>`
+                                                ).join('')}
+                                            </select>
+                                        </div>
+                                        <div class="section-actions">
+                                            <button class="btn btn-primary btn-sm" onclick="assignTeachersToSection('${departmentCode}', '${sectionName}')">
+                                                <i class="fas fa-plus"></i> Assign Teachers
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+    }
+    
+    return html;
+}
+
+function generateSectionNames(departmentCode, year) {
+    const dept = departments.find(d => d.code === departmentCode);
+    if (!dept) return [];
+    
+    const romanYear = getRomanNumeral(year);
+    const sections = [];
+    
+    for (let i = 0; i < dept.sections; i++) {
+        const sectionLetter = String.fromCharCode(65 + i);
+        sections.push(`${romanYear}-${departmentCode}-${sectionLetter}`);
+    }
+    
+    return sections;
+}
+
+function switchTab(tabName) {
+    // Remove active class from all tabs and contents
+    document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+    document.querySelectorAll('.tab-content').forEach(content => content.style.display = 'none');
+    
+    // Activate selected tab
+    document.getElementById(tabName + 'Tab').classList.add('active');
+    document.getElementById(tabName + 'Management').style.display = 'block';
+}
+
+async function assignCoursesToYear(departmentCode, year) {
+    const coursesSelect = document.getElementById(`year${year}Courses`);
+    const selectedCourses = Array.from(coursesSelect.selectedOptions).map(option => option.value);
+    
+    if (selectedCourses.length === 0) {
+        STACS.showToast('Please select at least one course', 'warning');
+        return;
+    }
+    
+    try {
+        const response = await STACS.api('/api/admin/assign-courses-to-year', {
+            method: 'POST',
+            data: {
+                department_code: departmentCode,
+                year: year,
+                course_ids: selectedCourses
+            }
+        });
+        
+        if (response.success) {
+            STACS.showToast(`Courses assigned to all sections of Year ${year}`, 'success');
+            loadDepartments(); // Refresh the table
+        }
+    } catch (error) {
+        STACS.showToast('Error assigning courses', 'error');
+    }
+}
+
+async function assignTeachersToSection(departmentCode, sectionName) {
+    const teachersSelect = document.getElementById(`teachers_${sectionName}`);
+    const selectedTeachers = Array.from(teachersSelect.selectedOptions).map(option => option.value);
+    
+    if (selectedTeachers.length === 0) {
+        STACS.showToast('Please select at least one teacher', 'warning');
+        return;
+    }
+    
+    try {
+        const response = await STACS.api('/api/admin/assign-teachers-to-section', {
+            method: 'POST',
+            data: {
+                department_code: departmentCode,
+                section_name: sectionName,
+                teacher_ids: selectedTeachers
+            }
+        });
+        
+        if (response.success) {
+            STACS.showToast(`Teachers assigned to ${sectionName}`, 'success');
+            loadDepartments(); // Refresh the table
+        }
+    } catch (error) {
+        STACS.showToast('Error assigning teachers', 'error');
+    }
+}
+</script>
+{% endblock %}

@@ -1,0 +1,602 @@
+{% extends "base.html" %}
+
+{% block title %}Manage Teachers - STACS{% endblock %}
+
+{% block content %}
+<div class="teachers-container">
+    <div class="page-header mb-4">
+        <div class="flex justify-between items-center">
+            <div>
+                <h1 class="page-title" style="font-size: 2rem; font-weight: 600; color: var(--primary-green); margin-bottom: 0.5rem;">
+                    <i class="fas fa-chalkboard-teacher"></i>
+                    Manage Teachers
+                </h1>
+                <p class="page-subtitle text-muted">
+                    Add, edit, and manage teacher information
+                </p>
+            </div>
+            <div class="page-actions flex gap-2">
+                <button class="btn btn-outline" onclick="bulkImportModal()">
+                    <i class="fas fa-upload"></i>
+                    Bulk Import
+                </button>
+                <button class="btn btn-primary" onclick="showAddTeacherModal()">
+                    <i class="fas fa-plus"></i>
+                    Add Teacher
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="filters-section card mb-4">
+        <div class="card-body">
+            <div class="grid grid-2 gap-2">
+                <div class="form-group">
+                    <label class="form-label">Search</label>
+                    <input type="text" id="searchInput" class="form-control" placeholder="Search teachers..." onkeyup="loadTeachers()">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Gender</label>
+                    <select id="genderFilter" class="form-control" onchange="loadTeachers()">
+                        <option value="">All Genders</option>
+                        <option value="male">Male</option>
+                        <option value="female">Female</option>
+                    </select>
+                </div>
+            </div>
+            
+            <div class="filter-actions mt-3">
+                <button class="btn btn-secondary" onclick="clearFilters()">
+                    <i class="fas fa-times"></i>
+                    Clear Filters
+                </button>
+                <button class="btn btn-warning" onclick="deleteAllTeachers()">
+                    <i class="fas fa-trash"></i>
+                    Delete All
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Teachers Table -->
+    <div class="teachers-table-section card">
+        <div class="card-header">
+            <h3 class="card-title">
+                <i class="fas fa-list"></i>
+                Teachers List
+            </h3>
+            <div class="table-info">
+                <span id="teachersCount">0</span> teachers found
+            </div>
+        </div>
+        <div class="card-body">
+            <div class="table-container">
+                <table class="table" id="teachersTable">
+                    <thead>
+                        <tr>
+                            <th>Name</th>
+                            <th>Display Name</th>
+                            <th>Gender</th>
+                            <th>Profession</th>
+                            <th>Courses</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="teachersTableBody">
+                        <tr>
+                            <td colspan="6" class="text-center text-muted">
+                                <i class="fas fa-spinner fa-spin"></i>
+                                Loading teachers...
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Add/Edit Teacher Modal -->
+<div id="teacherModal" class="modal" style="display: none;">
+    <div class="modal-content card" style="max-width: 600px; width: 90%;">
+        <div class="modal-header flex justify-between items-center mb-3">
+            <h3 class="modal-title" id="teacherModalTitle">Add Teacher</h3>
+            <button onclick="closeTeacherModal()" class="btn btn-outline" style="padding: 0.5rem;">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="modal-body">
+            <form id="teacherForm">
+                <input type="hidden" id="teacherId" name="id">
+                
+                <div class="grid grid-2 gap-2">
+                    <div class="form-group">
+                        <label for="teacherName" class="form-label">Full Name *</label>
+                        <input type="text" id="teacherName" name="name" class="form-control" required placeholder="e.g., Dr. John Smith">
+                    </div>
+                    
+                    <div class="form-group">
+                        <label for="gender" class="form-label">Gender *</label>
+                        <select id="gender" name="gender" class="form-control" required>
+                            <option value="">Select Gender</option>
+                            <option value="male">Male</option>
+                            <option value="female">Female</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <div class="form-group">
+                    <label for="profession" class="form-label">Profession *</label>
+                    <input type="text" id="profession" name="profession" class="form-control" required placeholder="e.g., M.Tech, Ph.D">
+                    <small class="text-muted">This will be used to generate the display name</small>
+                </div>
+                
+                <div class="form-group">
+                    <label for="courses" class="form-label">Assigned Courses</label>
+                    <select id="courses" name="courses" class="form-control" multiple>
+                        <!-- Courses will be loaded dynamically -->
+                    </select>
+                    <small class="text-muted">Hold Ctrl/Cmd to select multiple courses</small>
+                </div>
+                
+                <div class="form-actions mt-4 flex gap-2 justify-center">
+                    <button type="submit" class="btn btn-primary">
+                        <i class="fas fa-save"></i>
+                        Save Teacher
+                    </button>
+                    <button type="button" class="btn btn-secondary" onclick="closeTeacherModal()">
+                        <i class="fas fa-times"></i>
+                        Cancel
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Bulk Import Modal -->
+<div id="bulkImportModal" class="modal" style="display: none;">
+    <div class="modal-content card" style="max-width: 500px; width: 90%;">
+        <div class="modal-header flex justify-between items-center mb-3">
+            <h3 class="modal-title">Bulk Import Teachers</h3>
+            <button onclick="closeBulkImportModal()" class="btn btn-outline" style="padding: 0.5rem;">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+        <div class="modal-body">
+            <div class="import-steps">
+                <div class="step mb-3">
+                    <h4>Step 1: Download Template</h4>
+                    <button class="btn btn-outline" onclick="downloadTemplate()">
+                        <i class="fas fa-download"></i>
+                        Download Excel Template
+                    </button>
+                </div>
+                
+                <div class="step mb-3">
+                    <h4>Step 2: Fill Data and Upload</h4>
+                    <input type="file" id="importFile" accept=".xlsx,.xls,.csv" style="display: none;" onchange="handleFileUpload(this)">
+                    <button class="btn btn-primary" onclick="document.getElementById('importFile').click()">
+                        <i class="fas fa-upload"></i>
+                        Upload File
+                    </button>
+                </div>
+                
+                <div id="importPreview" style="display: none;">
+                    <h4>Preview Data:</h4>
+                    <div id="previewTable" style="max-height: 300px; overflow-y: auto;"></div>
+                    <div class="import-actions mt-3 flex gap-2">
+                        <button class="btn btn-success" onclick="confirmImport()">
+                            <i class="fas fa-check"></i>
+                            Confirm Import
+                        </button>
+                        <button class="btn btn-secondary" onclick="cancelImport()">
+                            <i class="fas fa-times"></i>
+                            Cancel
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.teachers-container {
+    animation: fadeIn 0.8s ease;
+}
+
+.modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.5);
+    backdrop-filter: blur(5px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+}
+
+.modal-content {
+    animation: slideUp 0.3s ease;
+    max-height: 90vh;
+    overflow-y: auto;
+}
+
+.table tbody tr:hover {
+    background: var(--light-green);
+}
+
+.action-btn {
+    padding: 0.25rem 0.5rem;
+    font-size: 0.8rem;
+    margin: 0 0.125rem;
+}
+
+.gender-badge {
+    padding: 0.25rem 0.5rem;
+    border-radius: 0.25rem;
+    font-size: 0.75rem;
+    font-weight: 500;
+}
+
+.gender-male {
+    background: rgba(23, 162, 184, 0.2);
+    color: var(--info);
+}
+
+.gender-female {
+    background: rgba(220, 53, 69, 0.2);
+    color: var(--danger);
+}
+
+.course-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+}
+
+.course-tag {
+    background: var(--light-green);
+    color: var(--primary-green);
+    padding: 0.125rem 0.375rem;
+    border-radius: 0.25rem;
+    font-size: 0.7rem;
+    font-weight: 500;
+}
+</style>
+
+<script>
+let teachers = [];
+let courses = [];
+let editingTeacherId = null;
+
+document.addEventListener('DOMContentLoaded', function() {
+    loadTeachers();
+    loadCourses();
+    
+    // Setup form submission
+    document.getElementById('teacherForm').addEventListener('submit', handleTeacherSubmit);
+});
+
+async function loadTeachers() {
+    try {
+        const search = document.getElementById('searchInput').value;
+        const gender = document.getElementById('genderFilter').value;
+        
+        const params = new URLSearchParams();
+        if (search) params.append('search', search);
+        if (gender) params.append('gender', gender);
+        
+        const response = await STACS.api(`/api/admin/teachers?${params.toString()}`);
+        
+        if (response.success) {
+            teachers = response.teachers;
+            renderTeachersTable();
+            document.getElementById('teachersCount').textContent = teachers.length;
+        }
+    } catch (error) {
+        console.error('Error loading teachers:', error);
+        STACS.showToast('Error loading teachers', 'error');
+    }
+}
+
+async function loadCourses() {
+    try {
+        const response = await STACS.api('/api/admin/courses');
+        if (response.success) {
+            courses = response.courses;
+            populateCoursesSelect();
+        }
+    } catch (error) {
+        console.error('Error loading courses:', error);
+    }
+}
+
+function populateCoursesSelect() {
+    const select = document.getElementById('courses');
+    select.innerHTML = courses.map(course => 
+        `<option value="${course.id}">${course.course_id} - ${course.short_name}</option>`
+    ).join('');
+}
+
+function renderTeachersTable() {
+    const tbody = document.getElementById('teachersTableBody');
+    
+    if (teachers.length === 0) {
+        tbody.innerHTML = `
+            <tr>
+                <td colspan="6" class="text-center text-muted">
+                    <i class="fas fa-inbox"></i>
+                    No teachers found
+                </td>
+            </tr>
+        `;
+        return;
+    }
+    
+    tbody.innerHTML = teachers.map(teacher => `
+        <tr>
+            <td><strong>${teacher.name}</strong></td>
+            <td>${teacher.display_name}</td>
+            <td>
+                <span class="gender-badge gender-${teacher.gender}">
+                    ${teacher.gender.charAt(0).toUpperCase() + teacher.gender.slice(1)}
+                </span>
+            </td>
+            <td>${teacher.profession}</td>
+            <td>
+                <div class="course-tags">
+                    ${teacher.courses.map(course => 
+                        `<span class="course-tag">${course.course_id}</span>`
+                    ).join('')}
+                </div>
+            </td>
+            <td>
+                <button class="btn btn-outline action-btn" onclick="editTeacher(${teacher.id})" title="Edit">
+                    <i class="fas fa-edit"></i>
+                </button>
+                <button class="btn btn-error action-btn" onclick="deleteTeacher(${teacher.id}, '${teacher.name}')" title="Delete">
+                    <i class="fas fa-trash"></i>
+                </button>
+            </td>
+        </tr>
+    `).join('');
+}
+
+function showAddTeacherModal() {
+    editingTeacherId = null;
+    document.getElementById('teacherModalTitle').textContent = 'Add Teacher';
+    document.getElementById('teacherForm').reset();
+    document.getElementById('teacherId').value = '';
+    document.getElementById('teacherModal').style.display = 'flex';
+}
+
+function editTeacher(teacherId) {
+    const teacher = teachers.find(t => t.id === teacherId);
+    if (!teacher) return;
+    
+    editingTeacherId = teacherId;
+    document.getElementById('teacherModalTitle').textContent = 'Edit Teacher';
+    
+    // Fill form with teacher data
+    document.getElementById('teacherId').value = teacher.id;
+    document.getElementById('teacherName').value = teacher.name;
+    document.getElementById('gender').value = teacher.gender;
+    document.getElementById('profession').value = teacher.profession;
+    
+    // Select assigned courses
+    const coursesSelect = document.getElementById('courses');
+    Array.from(coursesSelect.options).forEach(option => {
+        option.selected = teacher.courses.some(course => course.course_id === option.textContent.split(' - ')[0]);
+    });
+    
+    document.getElementById('teacherModal').style.display = 'flex';
+}
+
+function closeTeacherModal() {
+    document.getElementById('teacherModal').style.display = 'none';
+    editingTeacherId = null;
+}
+
+async function handleTeacherSubmit(e) {
+    e.preventDefault();
+    
+    const formData = FormUtils.serialize(e.target);
+    
+    // Get selected courses
+    const coursesSelect = document.getElementById('courses');
+    const selectedCourses = Array.from(coursesSelect.selectedOptions).map(option => option.value);
+    formData.courses = selectedCourses;
+    
+    try {
+        let response;
+        if (editingTeacherId) {
+            response = await STACS.api(`/api/admin/teachers/${editingTeacherId}`, {
+                method: 'PUT',
+                data: formData
+            });
+        } else {
+            response = await STACS.api('/api/admin/teachers', {
+                method: 'POST',
+                data: formData
+            });
+        }
+        
+        if (response.success) {
+            STACS.showToast(response.message, 'success');
+            closeTeacherModal();
+            loadTeachers();
+        }
+    } catch (error) {
+        console.error('Error saving teacher:', error);
+    }
+}
+
+async function deleteTeacher(teacherId, teacherName) {
+    STACS.confirm(`Are you sure you want to delete teacher "${teacherName}"?`, async () => {
+        try {
+            const response = await STACS.api(`/api/admin/teachers/${teacherId}`, {
+                method: 'DELETE'
+            });
+            
+            if (response.success) {
+                STACS.showToast(response.message, 'success');
+                loadTeachers();
+            }
+        } catch (error) {
+            console.error('Error deleting teacher:', error);
+        }
+    });
+}
+
+function clearFilters() {
+    document.getElementById('searchInput').value = '';
+    document.getElementById('genderFilter').value = '';
+    loadTeachers();
+}
+
+async function deleteAllTeachers() {
+    STACS.confirm('Are you sure you want to delete ALL teachers? This action cannot be undone.', async () => {
+        try {
+            const response = await STACS.api('/api/admin/clear-teachers', {
+                method: 'POST'
+            });
+            
+            if (response.success) {
+                STACS.showToast('All teachers deleted successfully', 'success');
+                loadTeachers();
+            }
+        } catch (error) {
+            console.error('Error deleting all teachers:', error);
+        }
+    });
+}
+
+// Bulk import functions
+function bulkImportModal() {
+    document.getElementById('bulkImportModal').style.display = 'flex';
+}
+
+function closeBulkImportModal() {
+    document.getElementById('bulkImportModal').style.display = 'none';
+    document.getElementById('importPreview').style.display = 'none';
+}
+
+async function downloadTemplate() {
+    try {
+        const response = await fetch('/api/admin/download-template/teachers');
+        const blob = await response.blob();
+        
+        const url = window.URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'teachers_template.xlsx';
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        window.URL.revokeObjectURL(url);
+        
+        STACS.showToast('Template downloaded successfully', 'success');
+    } catch (error) {
+        STACS.showToast('Error downloading template', 'error');
+    }
+}
+
+async function handleFileUpload(input) {
+    const file = input.files[0];
+    if (!file) return;
+    
+    try {
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('type', 'teachers');
+        
+        const response = await fetch('/api/admin/preview-import', {
+            method: 'POST',
+            body: formData
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            showImportPreview(result.data);
+        } else {
+            STACS.showToast(result.error || 'Error processing file', 'error');
+        }
+    } catch (error) {
+        STACS.showToast('Error uploading file', 'error');
+    }
+}
+
+function showImportPreview(data) {
+    const previewDiv = document.getElementById('importPreview');
+    const previewTable = document.getElementById('previewTable');
+    
+    let tableHTML = '<table class="table"><thead><tr>';
+    
+    if (data.length > 0) {
+        Object.keys(data[0]).forEach(key => {
+            tableHTML += `<th>${key}</th>`;
+        });
+        tableHTML += '</tr></thead><tbody>';
+        
+        data.slice(0, 5).forEach(row => {
+            tableHTML += '<tr>';
+            Object.values(row).forEach(value => {
+                tableHTML += `<td>${value}</td>`;
+            });
+            tableHTML += '</tr>';
+        });
+        
+        tableHTML += '</tbody></table>';
+        
+        if (data.length > 5) {
+            tableHTML += `<p class="text-muted">Showing 5 of ${data.length} rows</p>`;
+        }
+    }
+    
+    previewTable.innerHTML = tableHTML;
+    previewDiv.style.display = 'block';
+}
+
+async function confirmImport() {
+    const file = document.getElementById('importFile').files[0];
+    
+    try {
+        const formData = new FormData();
+        formData.append('file', file);
+        formData.append('type', 'teachers');
+        
+        const response = await fetch('/api/admin/import-data', {
+            method: 'POST',
+            body: formData
+        });
+        
+        const result = await response.json();
+        
+        if (result.success) {
+            STACS.showToast(result.message, 'success');
+            if (result.errors && result.errors.length > 0) {
+                console.warn('Import errors:', result.errors);
+            }
+            closeBulkImportModal();
+            loadTeachers();
+        } else {
+            STACS.showToast(result.error || 'Error importing teachers', 'error');
+        }
+    } catch (error) {
+        STACS.showToast('Error importing teachers', 'error');
+    }
+}
+
+function cancelImport() {
+    document.getElementById('importPreview').style.display = 'none';
+    document.getElementById('importFile').value = '';
+}
+</script>
+{% endblock %}
