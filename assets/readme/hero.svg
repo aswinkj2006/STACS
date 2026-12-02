@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 420" width="1200" height="420" fill="none">
+  <title>STACS — Smart Timetable and Classroom Scheduler</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1200" y2="420" gradientUnits="userSpaceOnUse">
+      <stop offset="0%" stop-color="#0B1220" />
+      <stop offset="100%" stop-color="#132238" />
+    </linearGradient>
+  </defs>
+
+  <rect width="1200" height="420" rx="24" fill="url(#bg)" />
+  <rect x="1" y="1" width="1198" height="418" rx="23" stroke="#253859" stroke-width="2" />
+
+  <!-- Left: Identity & Value -->
+  <g transform="translate(64, 68)">
+    <rect x="0" y="0" width="280" height="36" rx="18" fill="#162844" stroke="#38BDF8" stroke-width="1.5" />
+    <text x="140" y="24" text-anchor="middle" fill="#7DD3FC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" font-weight="700">CONSTRAINT-BASED CSP</text>
+
+    <text x="0" y="114" fill="#F8FAFC" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="60" font-weight="800" letter-spacing="-1.5">STACS</text>
+
+    <text x="0" y="164" fill="#CBD5E1" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="22" font-weight="400">Smart Timetable &amp; Classroom Scheduler with</text>
+    <text x="0" y="194" fill="#CBD5E1" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="22" font-weight="400">backtracking solver, HOD review, and Excel I/O.</text>
+
+    <g transform="translate(0, 236)" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" font-weight="600">
+      <rect x="0" y="0" width="136" height="38" rx="10" fill="#162844" stroke="#38BDF8" stroke-width="1.5" />
+      <text x="68" y="25" text-anchor="middle" fill="#7DD3FC">Flask + SQLite</text>
+
+      <rect x="150" y="0" width="144" height="38" rx="10" fill="#162844" stroke="#10B981" stroke-width="1.5" />
+      <text x="222" y="25" text-anchor="middle" fill="#6EE7B7">3 Variants</text>
+
+      <rect x="308" y="0" width="154" height="38" rx="10" fill="#162844" stroke="#F59E0B" stroke-width="1.5" />
+      <text x="385" y="25" text-anchor="middle" fill="#FCD34D">Admin &amp; HOD</text>
+    </g>
+  </g>
+
+  <!-- Right: Conflict-Free Timetable Grid -->
+  <g transform="translate(656, 48)">
+    <rect x="0" y="0" width="480" height="324" rx="20" fill="#0E1729" stroke="#253859" stroke-width="2" />
+    <text x="28" y="40" fill="#94A3B8" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" font-weight="700">TIMETABLE MATRIX · ZERO CLASHES</text>
+    <line x1="0" y1="60" x2="480" y2="60" stroke="#253859" stroke-width="1.5" />
+
+    <g transform="translate(28, 82)" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="18" font-weight="600">
+      <rect x="0" y="0" width="132" height="48" rx="8" fill="#162B4D" stroke="#38BDF8" stroke-width="1.5" />
+      <text x="66" y="30" text-anchor="middle" fill="#7DD3FC">CS101 · R1</text>
+
+      <rect x="146" y="0" width="132" height="48" rx="8" fill="#15322C" stroke="#10B981" stroke-width="1.5" />
+      <text x="212" y="30" text-anchor="middle" fill="#6EE7B7">AI204 · L2</text>
+
+      <rect x="292" y="0" width="132" height="48" rx="8" fill="#2B2314" stroke="#F59E0B" stroke-width="1.5" />
+      <text x="358" y="30" text-anchor="middle" fill="#FCD34D">MA102 · R3</text>
+
+      <rect x="0" y="64" width="132" height="48" rx="8" fill="#15322C" stroke="#10B981" stroke-width="1.5" />
+      <text x="66" y="94" text-anchor="middle" fill="#6EE7B7">DB301 · L1</text>
+
+      <rect x="146" y="64" width="132" height="48" rx="8" fill="#162B4D" stroke="#38BDF8" stroke-width="1.5" />
+      <text x="212" y="94" text-anchor="middle" fill="#7DD3FC">OS202 · R2</text>
+
+      <rect x="292" y="64" width="132" height="48" rx="8" fill="#1F2937" stroke="#64748B" stroke-width="1.5" />
+      <text x="358" y="94" text-anchor="middle" fill="#CBD5E1">SUBSTITUTE</text>
+    </g>
+
+    <line x1="0" y1="268" x2="480" y2="268" stroke="#253859" stroke-width="1.5" />
+    <text x="28" y="302" fill="#6EE7B7" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif" font-size="18" font-weight="600">Excel/CSV Import · Hard &amp; Soft Constraints</text>
+  </g>
+</svg>

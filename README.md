@@ -1,9 +1,14 @@
+<p align="center">
+  <img src="assets/readme/hero.svg" alt="STACS — Smart Timetable and Classroom Scheduler" width="100%" />
+</p>
+
 # 🎓 STACS — Smart Timetable and Classroom Scheduler
 
 <div align="center">
 
 **An intelligent, constraint-aware academic timetable generation and management system built with Flask.**
 
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 ![Python](https://img.shields.io/badge/Python-3.8+-3776AB?style=for-the-badge&logo=python&logoColor=white)
 ![Flask](https://img.shields.io/badge/Flask-2.3.3-000000?style=for-the-badge&logo=flask&logoColor=white)
 ![SQLite](https://img.shields.io/badge/SQLite-003B57?style=for-the-badge&logo=sqlite&logoColor=white)
@@ -179,8 +184,8 @@ classroom_timetables    → Per-classroom utilization
 
 ```bash
 # 1. Clone the repository
-git clone <your-repo-url>
-cd stacs4
+git clone https://github.com/aswinkj2006/STACS.git
+cd STACS
 
 # 2. Create and activate a virtual environment (recommended)
 python -m venv venv
